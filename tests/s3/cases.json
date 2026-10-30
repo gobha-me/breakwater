@@ -1,0 +1,38 @@
+{
+  "main_menu": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "pause_resume": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "quit_menu": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "fullscreen_setting": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "settings_reload": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "corrupt_settings": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  }
+}
