@@ -40,12 +40,22 @@ func run() -> void:
 	var too_long: Dictionary = Book.DEFAULT.data.duplicate(true)
 	too_long.chapters[0].debrief = "x".repeat(4001)
 	invalid.append(too_long)
+	var bad_ending: Dictionary = Book.DEFAULT.data.duplicate(true)
+	bad_ending.endings.won.body = []
+	invalid.append(bad_ending)
+	var missing_ending: Dictionary = Book.DEFAULT.data.duplicate(true)
+	missing_ending.endings.erase("lost")
+	invalid.append(missing_ending)
 	for value in invalid:
 		var resource := JSON.new()
 		resource.data = value
 		check(ResourceSaver.save(resource, TEST_PATH) == OK, "adversarial resource written")
 		check(not book.load_book(TEST_PATH), "malformed story rejected")
 		check(book.chapter(0) == Book.FALLBACK and not book.objective().is_empty(), "bad data has playable fallback")
+		check(
+			book.ending(false) == Book.ENDINGS.lost and book.ending(true) == Book.ENDINGS.won,
+			"bad data has safe epilogues"
+		)
 	check(
 		book.load_book() and book.chapter(4).title == Book.DEFAULT.data.chapters[4].title,
 		"valid data recovers after failures"

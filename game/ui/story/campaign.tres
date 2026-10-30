@@ -29,5 +29,15 @@ data = {
       "briefing": "There is no grand repair left to make tonight. The last watch is a line of tools between the water and the houses.\n\nHold this stretch for five turns. Leave a light for whoever comes down to the seawall in the morning.",
       "debrief": "The final orders pass down the line. The sea is still high; the damage is still real. But enough of the town stands to give the morning a place to begin."
     }
-  ]
+  ],
+  "endings": {
+    "won": {
+      "title": "A place for morning.",
+      "body": "Dawn finds the sea still high and the wall still broken. No one calls it a clean victory. There are names to write down, roofs to mend, and neighbours who will need a door left open.\n\nBut the five watches held. There is a town here to do the work. Along the high ground, a light is passed from one window to the next.\n\nThe seawall will be built again. Tonight, the breakwater was you."
+    },
+    "lost": {
+      "title": "The town is lost.",
+      "body": "The bell changes its rhythm: evacuation. The defence has broken, and the remaining boats turn inland with the people they can carry.\n\nA town is more than the houses left behind. Its stories go with its people. But this watch could not keep their home.\n\nThe ledger stays open. You can try this watch again, with the same tide and a different set of orders."
+    }
+  }
 }

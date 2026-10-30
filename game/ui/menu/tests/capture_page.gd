@@ -38,4 +38,32 @@ func run() -> void:
 				await process_frame
 				await process_frame
 				Engine.time_scale = 1.0
+			"--story-screen=epilogue-win":
+				launch.start_mission()
+				Engine.time_scale = 100.0
+				var campaign := Witness.campaign_zero()
+				for index in campaign.missions.size():
+					launch.page.chosen.emit("deploy")
+					var error := Witness.apply(launch.stage.mission, campaign.missions[index].commands)
+					if not error.is_empty():
+						push_error(error)
+						quit(1)
+						return
+					await launch.stage.play_events()
+					await process_frame
+					await process_frame
+					if index < 4:
+						launch.page.chosen.emit("advance_watch")
+				launch.page.chosen.emit("epilogue")
+				Engine.time_scale = 1.0
+			"--story-screen=epilogue-lose":
+				launch.start_mission()
+				launch.page.chosen.emit("deploy")
+				Engine.time_scale = 100.0
+				while launch.stage.mission.get_outcome() == BreakwaterMission.OUTCOME_IN_PROGRESS:
+					launch.stage.mission.end_turn()
+				await launch.stage.play_events()
+				await process_frame
+				await process_frame
+				Engine.time_scale = 1.0
 	root.get_node("Capture").set_process(true)

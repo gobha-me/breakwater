@@ -132,11 +132,16 @@ func _create_stage() -> void:
 	stage = load("res://scenes/main.tscn").instantiate()
 	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(stage)
+	# Music and effect tails continue while the journal freezes tactical playback.
+	stage.audio.process_mode = Node.PROCESS_MODE_ALWAYS
 	preferences.bind_audio(stage.audio)
 
 
 func resume_mission() -> void:
 	if stage == null:
+		return
+	if not stage.playing and stage.mission.get_outcome() == BreakwaterMission.OUTCOME_LOST:
+		show_epilogue()
 		return
 	if stage.campaign.active() and not stage.playing:
 		if stage.mission.get_outcome() == BreakwaterMission.OUTCOME_WON:
@@ -173,6 +178,8 @@ func show_debrief() -> void:
 	var choices := [["menu", "Main menu"]]
 	if stage.campaign.index + 1 < stage.campaign.length():
 		choices.push_front(["advance_watch", "Take the next watch"])
+	else:
+		choices = [["epilogue", "Read the dawn report"]]
 	show_page(
 		"debrief",
 		"Watch %d held." % (stage.campaign.index + 1),
@@ -194,14 +201,42 @@ func advance_watch() -> void:
 	show_briefing()
 
 
+func show_epilogue() -> void:
+	if stage == null or stage.playing:
+		return
+	var outcome: int = stage.mission.get_outcome()
+	var won: bool = (
+		outcome == BreakwaterMission.OUTCOME_WON
+		and stage.campaign.active()
+		and stage.campaign.index + 1 == stage.campaign.length()
+	)
+	if not won and outcome != BreakwaterMission.OUTCOME_LOST:
+		return
+	var entry := book.ending(won)
+	var score: int = stage.campaign.score(stage.mission) if stage.campaign.active() else stage.mission.get_score()
+	var choices := [["menu", "Main menu"]]
+	if not won:
+		choices.push_front(["retry", "Try this watch again"])
+	show_page(
+		"epilogue_win" if won else "epilogue_lose",
+		entry.title,
+		"%s\n\n%s score: %d" % [entry.body, "Campaign" if stage.campaign.active() else "Watch", score],
+		choices
+	)
+
+
 func _process(_delta: float) -> void:
 	_observe_story()
 
 
 func _observe_story() -> void:
-	if stage == null or screen != "mission" or stage.playing or not stage.campaign.active():
+	if stage == null or screen != "mission" or stage.playing:
 		return
-	if stage.mission.get_outcome() == BreakwaterMission.OUTCOME_WON:
+	if stage.mission.get_outcome() == BreakwaterMission.OUTCOME_LOST:
+		show_epilogue()
+	elif not stage.campaign.active():
+		return
+	elif stage.mission.get_outcome() == BreakwaterMission.OUTCOME_WON:
 		show_debrief()
 	elif (
 		stage.mission.get_outcome() == BreakwaterMission.OUTCOME_IN_PROGRESS
@@ -282,6 +317,13 @@ func _choose(id: String) -> void:
 				resume_mission()
 		"advance_watch":
 			advance_watch()
+		"epilogue":
+			show_epilogue()
+		"retry":
+			if stage != null and not stage.playing and stage.mission.get_outcome() == BreakwaterMission.OUTCOME_LOST:
+				stage.restart(stage.mission.get_seed())
+				briefed_seed = -1
+				resume_mission()
 		"settings":
 			show_settings()
 		"fullscreen":
@@ -300,7 +342,12 @@ func _choose(id: String) -> void:
 			else:
 				show_title()
 		"menu":
-			show_title()
+			if screen == "debrief" and stage != null and stage.campaign.over:
+				show_epilogue()
+			else:
+				if screen.begins_with("epilogue"):
+					clear_stage()
+				show_title()
 		"quit":
 			Audio.quit(get_tree(), 0)
 
@@ -333,5 +380,7 @@ func _input(event: InputEvent) -> void:
 			"settings":
 				_choose("back")
 			"briefing", "debrief":
-				show_title()
+				_choose("menu")
+			"epilogue_win", "epilogue_lose":
+				_choose("menu")
 		get_viewport().set_input_as_handled()
