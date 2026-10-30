@@ -1,0 +1,7 @@
+mutators:
+  - cxx_all
+includePaths:
+  - .*/core/.*
+excludePaths:
+  - .*/_deps/.*
+  - /usr/.*

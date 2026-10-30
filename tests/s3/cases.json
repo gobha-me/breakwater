@@ -1,0 +1,7 @@
+{
+  "blocked_shove": {
+    "script": "s3_gameplay.gd",
+    "issue": 5,
+    "xfail": true
+  }
+}
