@@ -42,6 +42,7 @@ func _run() -> void:
 	await _check_strike_hover()
 	await _check_enemy_phase()
 	await _check_audio()
+	_failures += await preload("res://tests/ring_legend.gd").check(_main)
 	await _check_hints()
 	_main.restart(289)
 	_check(_main.mission.get_seed() == 290, "a rejected seed is never played: 289 starts mission 290")

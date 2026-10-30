@@ -39,6 +39,21 @@ func _ready() -> void:
 	_status = _label(column, 22)
 	_town = _label(column, 18)
 	_engineers = _label(column, 18)
+	# Hover the existing status rows for the ring legend; no focus is taken
+	# from keyboard play. Dimmed action state and missing HP are distinct.
+	_engineers.mouse_filter = Control.MOUSE_FILTER_PASS
+	var tooltip_style := StyleBoxFlat.new()
+	tooltip_style.bg_color = Color(0.05, 0.08, 0.12)
+	tooltip_style.set_content_margin_all(8)
+	tooltip_style.set_corner_radius_all(6)
+	_engineers.theme = Theme.new()
+	_engineers.theme.set_stylebox("panel", "TooltipPanel", tooltip_style)
+	_engineers.theme.set_color("font_color", "TooltipLabel", Color.WHITE)
+	_engineers.tooltip_text = (
+		"Rings: each lit arc is 1 HP; a dark arc is lost HP."
+		+ "\nA dim engineer ring means done for this turn; it brightens next turn."
+		+ "\nEach engineer has its own ring colour; red rings mark crawlers, gold rings mark cottages."
+	)
 	_message = _label(column, 16)
 	_message.modulate = Color(1, 0.8, 0.5)
 
