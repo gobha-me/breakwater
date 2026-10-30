@@ -80,6 +80,15 @@ func run() -> void:
 		)
 	await joy(JOY_BUTTON_A)
 	check(launch.fullscreen == before, "fullscreen toggle is reversible")
+	var music_before: float = launch.preferences.store.values.music
+	launch.page.focus_choice("music")
+	await key(KEY_LEFT)
+	check(
+		is_equal_approx(launch.preferences.store.values.music, music_before - 0.1), "left reduces focused music volume"
+	)
+	check(root.gui_get_focus_owner().get_meta("choice") == "music", "adjustment preserves focus")
+	await joy(JOY_BUTTON_DPAD_RIGHT)
+	check(is_equal_approx(launch.preferences.store.values.music, music_before), "controller right restores volume")
 	await joy(JOY_BUTTON_B)
 	check(launch.screen == "title", "controller B returns to menu")
 	await click(launch.page.buttons[0])

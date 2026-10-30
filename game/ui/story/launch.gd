@@ -28,18 +28,18 @@ var stage: Node
 var screen := ""
 var intro_index := 0
 var settings_return := "title"
-var fullscreen := false
+var preferences: Node
+var fullscreen: bool:
+	get:
+		return bool(preferences.store.values.fullscreen)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	preferences = get_node("/root/Preferences")
 	if direct_mission_requested():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 		return
-	fullscreen = (
-		DisplayServer.window_get_mode()
-		in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-	)
 	var menu_buttons := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
 	for action in menu_buttons:
 		var button := InputEventJoypadButton.new()
@@ -111,6 +111,7 @@ func start_mission() -> void:
 	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(stage)
 	stage.start_campaign(0)
+	preferences.bind_audio(stage.audio)
 	resume_mission()
 
 
@@ -133,15 +134,23 @@ func show_pause() -> void:
 	)
 
 
-func show_settings() -> void:
+func show_settings(focus: String = "fullscreen") -> void:
 	if screen != "settings":
 		settings_return = "pause" if screen == "pause" else "title"
 	show_page(
 		"settings",
 		"Settings",
-		"Make yourself comfortable before the next watch.",
-		[["fullscreen", "Fullscreen: " + ("On" if fullscreen else "Off")], ["back", "Back"]]
+		"Left / Right: adjust volume. Enter / A: toggle or cycle.\n" + preferences.feedback(),
+		[
+			["fullscreen", "Fullscreen: " + ("On" if fullscreen else "Off")],
+			["vsync", "VSync: " + ("On" if preferences.store.values.vsync else "Off")],
+			["master", "Master volume: %d%%" % roundi(preferences.store.values.master * 100.0)],
+			["music", "Music volume: %d%%" % roundi(preferences.store.values.music * 100.0)],
+			["sfx", "Effects volume: %d%%" % roundi(preferences.store.values.sfx * 100.0)],
+			["back", "Back"]
+		]
 	)
+	page.focus_choice.call_deferred(focus)
 
 
 func clear_stage() -> void:
@@ -182,12 +191,15 @@ func _choose(id: String) -> void:
 		"settings":
 			show_settings()
 		"fullscreen":
-			fullscreen = not fullscreen
-			if DisplayServer.get_name() != "headless":
-				DisplayServer.window_set_mode(
-					DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-				)
+			preferences.set_preference("fullscreen", not fullscreen)
 			show_settings()
+		"vsync":
+			preferences.set_preference("vsync", not preferences.store.values.vsync)
+			show_settings("vsync")
+		"master", "music", "sfx":
+			var current: float = preferences.store.values[id]
+			preferences.set_preference(id, 0.0 if current >= 1.0 else snappedf(current + 0.1, 0.1))
+			show_settings(id)
 		"back":
 			if settings_return == "pause":
 				show_pause()
@@ -202,6 +214,15 @@ func _choose(id: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
+	if screen == "settings" and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus != null and focus.get_meta("choice", "") in ["master", "music", "sfx"]:
+			var key: String = focus.get_meta("choice")
+			var delta := 0.1 if event.is_action_pressed("ui_right") else -0.1
+			preferences.set_preference(key, snappedf(float(preferences.store.values[key]) + delta, 0.1))
+			show_settings(key)
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause_menu"):
 		match screen:
 			"intro":

@@ -97,3 +97,10 @@ func present(title: String, text: String, choices: Array) -> void:
 func focus_first() -> void:
 	if not buttons.is_empty():
 		buttons[0].grab_focus()
+
+
+func focus_choice(id: String) -> void:
+	for button in buttons:
+		if button.get_meta("choice") == id:
+			button.grab_focus()
+			return
