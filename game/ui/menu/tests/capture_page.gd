@@ -25,6 +25,14 @@ func run() -> void:
 				launch.show_intro()
 			"--story-screen=briefing":
 				launch.start_mission()
+			"--story-screen=credits":
+				launch.page.chosen.emit("credits")
+			"--story-screen=credits-models":
+				launch.credits_index = 1
+				launch.show_credits()
+			"--story-screen=credits-music":
+				launch.credits_index = 5
+				launch.show_credits()
 			"--story-screen=rules":
 				launch.page.chosen.emit("rules")
 			"--story-screen=rules-controls":

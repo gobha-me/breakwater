@@ -6,6 +6,7 @@ const Audio := preload("res://scripts/audio.gd")
 const Book := preload("res://ui/story/story_book.gd")
 const Journal := preload("res://ui/menu/journal_book.gd")
 const Rules := preload("res://ui/menu/rules.tres")
+const Credits := preload("res://ui/menu/credits.tres")
 const INTRO := [
 	[
 		"The wall remembers.",
@@ -36,6 +37,8 @@ var book := Book.new()
 var briefed_seed := -1
 var rules := Journal.new()
 var rules_index := 0
+var credits := Journal.new()
+var credits_index := 0
 var fullscreen: bool:
 	get:
 		return bool(preferences.store.values.fullscreen)
@@ -49,6 +52,7 @@ func _ready() -> void:
 		return
 	book.load_book()
 	rules.load_pages(Rules)
+	credits.load_pages(Credits)
 	var menu_buttons := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
 	for action in menu_buttons:
 		var button := InputEventJoypadButton.new()
@@ -118,6 +122,7 @@ func show_title() -> void:
 		["play", "New game"],
 		["settings", "Settings"],
 		["rules", "How to play"],
+		["credits", "Credits"],
 		["intro", "Read the opening"],
 		["quit", "Quit"]
 	]
@@ -300,6 +305,20 @@ func show_rules() -> void:
 	page.body.add_theme_font_size_override("normal_font_size", 18)
 
 
+func show_credits() -> void:
+	credits_index = clampi(credits_index, 0, credits.length() - 1)
+	var entry: Dictionary = credits.page(credits_index)
+	var choices := [["credits_back", "Previous page"], ["menu", "Main menu"]]
+	if credits_index + 1 < credits.length():
+		choices.push_front(["credits_next", "Next page"])
+	if credits_index == 0:
+		choices.erase(["credits_back", "Previous page"])
+	show_page(
+		"credits", entry.title, "CREDITS %d / %d\n\n%s" % [credits_index + 1, credits.length(), entry.body], choices
+	)
+	page.body.add_theme_font_size_override("normal_font_size", 18)
+
+
 func clear_stage() -> void:
 	get_tree().paused = false
 	briefed_seed = -1
@@ -360,6 +379,15 @@ func _choose(id: String) -> void:
 		"rules_back":
 			rules_index -= 1
 			show_rules()
+		"credits":
+			credits_index = 0
+			show_credits()
+		"credits_next":
+			credits_index += 1
+			show_credits()
+		"credits_back":
+			credits_index -= 1
+			show_credits()
 		"fullscreen":
 			preferences.set_preference("fullscreen", not fullscreen)
 			show_settings()
@@ -432,6 +460,11 @@ func _input(event: InputEvent) -> void:
 			"rules":
 				if rules_index > 0:
 					_choose("rules_back")
+				else:
+					show_title()
+			"credits":
+				if credits_index > 0:
+					_choose("credits_back")
 				else:
 					show_title()
 		get_viewport().set_input_as_handled()

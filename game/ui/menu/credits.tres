@@ -1,0 +1,92 @@
+[gd_resource type="JSON" format=3]
+
+[resource]
+data = {
+  "source": "assets/PROVENANCE.md",
+  "source_sha256": "d91e2953f56481ec37106a3e260e93664415732c91bafa75d00305dfb090a363",
+  "license_source": "README.md",
+  "license_source_sha256": "e2cc4c085a2609915d7a3051f8cb497008cabbdb59f53899317f8a10ed42e7bc",
+  "pages": [
+    {
+      "id": "project",
+      "title": "Hands behind the harbour.",
+      "body": "Breakwater — a deterministic coastal tactics game.\n\nThe art and sound credits on these pages follow the shipping-asset ledger, assets/PROVENANCE.md. The journal story and menus were written for this edition.\n\nThe toy-diorama look, integrated models and audio were reviewed and approved for the project. Thank you for taking a watch on this coast.",
+      "assets": []
+    },
+    {
+      "id": "models",
+      "title": "The crew and the coast.",
+      "body": "Engineer · Crawler · Cottage · Sea wall\n\nGenerated with Meshy, 13 October 2026. Reference images: nano-banana-pro. Textured models: meshy-6. Look: chunky, painted toy-diorama miniatures.\n\nGeometry ships as generated. Breakwater fits each model to the board and adds engineer rings, crawler discs and razed-cottage markers in the scene.\n\nModels and embedded textures: BSD 3-Clause.",
+      "assets": [
+        "game/assets/models/engineer.glb",
+        "game/assets/models/crawler.glb",
+        "game/assets/models/cottage.glb",
+        "game/assets/models/seawall.glb",
+        "game/assets/models/engineer_0.jpg",
+        "game/assets/models/crawler_0.jpg",
+        "game/assets/models/cottage_0.jpg",
+        "game/assets/models/seawall_0.jpg"
+      ]
+    },
+    {
+      "id": "terrain",
+      "title": "Sand, stone and grass.",
+      "body": "Sand · Grass · Stony ground · Cliff face\n\nShipping textures: Meshy nano-banana-pro, 13 October 2026. The painterly Meshy set was selected after a comparison with Venice flux-2-pro; the Venice comparison images do not ship in the game.\n\nEdits: JPEG conversion at quality 90, 1024 × 1024. Terrain shading tints the grass and adjusts brightness with elevation.\n\nTerrain textures: BSD 3-Clause.",
+      "assets": [
+        "game/assets/textures/terrain_sand.jpg",
+        "game/assets/textures/terrain_grass.jpg",
+        "game/assets/textures/terrain_rock.jpg",
+        "game/assets/textures/terrain_cliff.jpg"
+      ]
+    },
+    {
+      "id": "props",
+      "title": "Along the waterline.",
+      "body": "Grass tuft · Stones · Driftwood and shells\n\nGenerated with Meshy, 13 October 2026. Reference images: nano-banana-pro. Textured models: meshy-t2, using smart topology.\n\nFiles ship without edits. Breakwater fits and places these small props on the shore; props disappear under units and floodwater.\n\nModels and embedded textures: BSD 3-Clause.",
+      "assets": [
+        "game/assets/models/tuft.glb",
+        "game/assets/models/stones.glb",
+        "game/assets/models/driftwood.glb",
+        "game/assets/models/tuft_0.jpg",
+        "game/assets/models/stones_0.jpg",
+        "game/assets/models/driftwood_0.jpg"
+      ]
+    },
+    {
+      "id": "effects",
+      "title": "Every footstep, every bell.",
+      "body": "Fifteen sound effects, generated through Venice with elevenlabs-sound-effects-v2, 14 October 2026.\n\nFootsteps, scuttling, shove, pull, hit, strike, defeat, drowning, cottage hit, cottage collapse, tide, spawn, victory, loss and the turn bell.\n\nMastered by the CLI, then converted with ffmpeg to mono Ogg Vorbis at 44.1 kHz. The cottage-hit effect was raised behind a limiter.\n\nSound effects: BSD 3-Clause.",
+      "assets": [
+        "game/assets/audio/step.ogg",
+        "game/assets/audio/scuttle.ogg",
+        "game/assets/audio/shove.ogg",
+        "game/assets/audio/pull.ogg",
+        "game/assets/audio/hit.ogg",
+        "game/assets/audio/strike.ogg",
+        "game/assets/audio/die.ogg",
+        "game/assets/audio/drown.ogg",
+        "game/assets/audio/building_hit.ogg",
+        "game/assets/audio/razed.ogg",
+        "game/assets/audio/tide.ogg",
+        "game/assets/audio/spawn.ogg",
+        "game/assets/audio/win.ogg",
+        "game/assets/audio/lose.ogg",
+        "game/assets/audio/turn.ogg"
+      ]
+    },
+    {
+      "id": "music",
+      "title": "A watchful sea.",
+      "body": "Instrumental coastal ambience, generated through Venice with elevenlabs-music, 14 October 2026.\n\nSoft waves, distant gulls, warm pads and a sparse plucked melody: an unhurried sound for a turn-based coast.\n\nEdited with ffmpeg: stereo Ogg Vorbis at 44.1 kHz; trimmed and crossfaded into a 56-second loop. In the original mix it plays 12 dB below the effects.\n\nMusic: BSD 3-Clause.",
+      "assets": [
+        "game/assets/audio/music.ogg"
+      ]
+    },
+    {
+      "id": "licenses",
+      "title": "Made to be shared.",
+      "body": "Breakwater code, story and shipping art/audio: BSD 3-Clause. See the repository LICENSE for the copyright notice, terms and disclaimer.\n\nThe provenance ledger records that generated art and audio were made on paid plans and cleared for distribution under that license.\n\nGodot Engine and godot-cpp: MIT.\nCatch2 (development tests): BSL-1.0.\n\nSource records: assets/PROVENANCE.md and README.md.",
+      "assets": []
+    }
+  ]
+}

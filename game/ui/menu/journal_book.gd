@@ -37,4 +37,4 @@ func length() -> int:
 func page(index: int) -> Dictionary:
 	if data.is_empty() or index < 0 or index >= length():
 		return FALLBACK.duplicate()
-	return data.pages[index].duplicate()
+	return data.pages[index].duplicate(true)
