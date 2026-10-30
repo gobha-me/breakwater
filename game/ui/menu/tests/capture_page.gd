@@ -25,6 +25,11 @@ func run() -> void:
 				launch.show_intro()
 			"--story-screen=briefing":
 				launch.start_mission()
+			"--story-screen=rules":
+				launch.page.chosen.emit("rules")
+			"--story-screen=rules-controls":
+				launch.rules_index = 4
+				launch.show_rules()
 			"--story-screen=debrief":
 				launch.start_mission()
 				launch.page.chosen.emit("deploy")

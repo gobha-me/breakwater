@@ -63,6 +63,7 @@ func _ready() -> void:
 
 
 func present(title: String, text: String, choices: Array) -> void:
+	body.add_theme_font_size_override("normal_font_size", 21)
 	heading.text = title
 	body.text = text
 	body.scroll_to_line(0)

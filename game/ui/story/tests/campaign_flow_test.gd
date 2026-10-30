@@ -22,7 +22,7 @@ func frames() -> void:
 	await process_frame
 
 
-func play(commands: Array) -> void:
+func play(commands: Array) -> bool:
 	for command in commands:
 		var error: String
 		match command.verb:
@@ -37,6 +37,24 @@ func play(commands: Array) -> void:
 		check(error.is_empty(), "real witness command accepted: " + error)
 	launch.stage.play_events()
 	check(launch.stage.playing, "real playback starts before story transition")
+	var seed_before: int = launch.stage.mission.get_seed()
+	var index_before: int = launch.stage.campaign.index
+	var banked_before: int = launch.stage.campaign.banked
+	var next := InputEventKey.new()
+	next.keycode = KEY_N
+	next.pressed = true
+	Input.parse_input_event(next)
+	await frames()
+	check(launch.stage.mission.get_seed() == seed_before, "campaign navigation cannot interrupt playback")
+	check(
+		launch.stage.campaign.index == index_before and launch.stage.campaign.banked == banked_before,
+		"playback navigation cannot bank or advance"
+	)
+	if launch.stage.campaign.index != index_before or launch.stage.campaign.banked != banked_before:
+		return false
+	next = next.duplicate()
+	next.pressed = false
+	Input.parse_input_event(next)
 	launch.show_pause()
 	launch.page.chosen.emit("menu")
 	launch.page.chosen.emit("resume")
@@ -44,6 +62,7 @@ func play(commands: Array) -> void:
 	if launch.stage.playing:
 		await launch.stage.playback_finished
 	await frames()
+	return true
 
 
 func run() -> void:
@@ -74,7 +93,12 @@ func run() -> void:
 		check(launch.book.objective() in launch.page.body.text, "briefing includes story-framed objective")
 		launch.page.chosen.emit("deploy")
 		check(launch.screen == "mission" and not paused, "deploy releases mission")
-		await play(campaign.missions[index].commands)
+		if not await play(campaign.missions[index].commands):
+			launch.queue_free()
+			await frames()
+			Engine.time_scale = 1.0
+			quit(1)
+			return
 		check(launch.screen == "debrief" and paused, "won watch opens debrief after playback")
 		check(launch.book.chapter(index).debrief in launch.page.body.text, "debrief text comes from data")
 		var score: int = launch.stage.campaign.score(launch.stage.mission)

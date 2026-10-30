@@ -1,0 +1,39 @@
+[gd_resource type="JSON" format=3]
+
+[resource]
+data = {
+  "source": "docs/RULES.md",
+  "source_sha256": "bd9b791fa015cdc070b682da34a852636036caa92d38416546a8de35a029de7f",
+  "pages": [
+    {
+      "id": "goal",
+      "title": "Keep the lamps lit.",
+      "body": "You command three harbour engineers on an 8 × 8 shore. Read the crawlers' declared strikes before you act; there is no real-time deadline.\n\nHold for five turns with at least two of the three cottages standing and one engineer alive. Losing two cottages, or every engineer, ends the defence immediately. Each engineer and cottage starts with 2 HP."
+    },
+    {
+      "id": "tools",
+      "title": "Poles and harpoons.",
+      "body": "Each engineer may move up to two steps over dry, empty tiles, then use one tool. Moving and acting are optional; a tool ends that engineer's turn. Choose the crew's order.\n\nShove: move an adjacent unit one tile away.\nHarpoon: pull a unit exactly two tiles away, in a straight line, one tile closer.\n\nBoth tools can target crawlers or engineers. A friendly engineer pushed into water drowns."
+    },
+    {
+      "id": "strikes",
+      "title": "Turn the danger aside.",
+      "body": "Crawlers have 2 HP. A crawler's declared strike deals 2 damage. Strikes keep their direction when the crawler moves: shift it and the threatened tile shifts too.\n\nA shove or pull into another unit deals 1 damage to each; neither moves. A building collision deals 1 to the unit and building. At the board edge, the unit takes 1 and stays. An open destination simply moves the unit. Crawlers swim."
+    },
+    {
+      "id": "water",
+      "title": "Read the waterline.",
+      "body": "Enemy phase order: strikes resolve, tide rises, crawlers spawn, crawlers move and declare their next strikes, then the turn advances.\n\nThe tide starts at 1 and rises by 1 each turn. A tile floods when its elevation is below the tide. Engineers drown on newly flooded tiles; cottages ignore water.\n\nTwo crawlers begin the watch. One more spawns after turns 1, 2 and 3. After turn 5, no new crawlers spawn or plan. The tide is still high when you win."
+    },
+    {
+      "id": "orders",
+      "title": "Orders at the shore.",
+      "body": "Click an engineer, then a destination or tool target. Hover to preview.\n\nWASD / arrows: shove; Shift + direction: pull.\nSpace: end turn or fast-forward playback.\nTab: next engineer; Z: undo a move; R: retry.\nF5: save replay; M: mute; minus / equals: volume.\nC: campaign; Shift + C: free play; N: next free-play mission.\nEscape / Start: pause. Use the report to advance a campaign.\n\nMenus also support mouse, keyboard and controller."
+    },
+    {
+      "id": "campaign",
+      "title": "Five watches, one coast.",
+      "body": "A campaign is five offered missions. Win a watch to continue. Every watch starts fresh; health and buildings do not carry between missions. Retrying replaces that watch's previous attempt.\n\nA win scores 100, plus 50 per cottage standing, 25 per engineer alive, and 5 per engineer HP left. A loss scores 10 per completed turn. An unfinished watch scores 0.\n\nA complete campaign ends after the fifth win; a lost watch ends it sooner. Every offered mission has a surviving line."
+    }
+  ]
+}

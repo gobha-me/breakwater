@@ -4,6 +4,8 @@ extends Node
 const Page := preload("res://ui/story/story_page.gd")
 const Audio := preload("res://scripts/audio.gd")
 const Book := preload("res://ui/story/story_book.gd")
+const Journal := preload("res://ui/menu/journal_book.gd")
+const Rules := preload("res://ui/menu/rules.tres")
 const INTRO := [
 	[
 		"The wall remembers.",
@@ -32,6 +34,8 @@ var settings_return := "title"
 var preferences: Node
 var book := Book.new()
 var briefed_seed := -1
+var rules := Journal.new()
+var rules_index := 0
 var fullscreen: bool:
 	get:
 		return bool(preferences.store.values.fullscreen)
@@ -44,6 +48,7 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 		return
 	book.load_book()
+	rules.load_pages(Rules)
 	var menu_buttons := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
 	for action in menu_buttons:
 		var button := InputEventJoypadButton.new()
@@ -109,7 +114,13 @@ func show_intro() -> void:
 
 
 func show_title() -> void:
-	var choices := [["play", "New game"], ["settings", "Settings"], ["intro", "Read the opening"], ["quit", "Quit"]]
+	var choices := [
+		["play", "New game"],
+		["settings", "Settings"],
+		["rules", "How to play"],
+		["intro", "Read the opening"],
+		["quit", "Quit"]
+	]
 	if stage != null and stage.campaign.active() and not stage.campaign.over:
 		choices.insert(1, ["resume", "Continue campaign (this session)"])
 	show_page(
@@ -275,6 +286,20 @@ func show_settings(focus: String = "fullscreen") -> void:
 	page.focus_choice.call_deferred(focus)
 
 
+func show_rules() -> void:
+	rules_index = clampi(rules_index, 0, rules.length() - 1)
+	var entry: Dictionary = rules.page(rules_index)
+	var choices := [["rules_back", "Previous page"], ["menu", "Main menu"]]
+	if rules_index + 1 < rules.length():
+		choices.push_front(["rules_next", "Next page"])
+	if rules_index == 0:
+		choices.erase(["rules_back", "Previous page"])
+	show_page(
+		"rules", entry.title, "FIELD GUIDE %d / %d\n\n%s" % [rules_index + 1, rules.length(), entry.body], choices
+	)
+	page.body.add_theme_font_size_override("normal_font_size", 18)
+
+
 func clear_stage() -> void:
 	get_tree().paused = false
 	briefed_seed = -1
@@ -326,6 +351,15 @@ func _choose(id: String) -> void:
 				resume_mission()
 		"settings":
 			show_settings()
+		"rules":
+			rules_index = 0
+			show_rules()
+		"rules_next":
+			rules_index += 1
+			show_rules()
+		"rules_back":
+			rules_index -= 1
+			show_rules()
 		"fullscreen":
 			preferences.set_preference("fullscreen", not fullscreen)
 			show_settings()
@@ -355,6 +389,18 @@ func _choose(id: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
+	if (
+		screen == "mission"
+		and stage != null
+		and stage.playing
+		and stage.campaign.active()
+		and event is InputEventKey
+		and event.pressed
+		and event.keycode == KEY_N
+	):
+		# Campaign navigation waits for playback, just like the watch-report button.
+		get_viewport().set_input_as_handled()
+		return
 	if screen == "mission":
 		_observe_story()
 		if screen != "mission":
@@ -383,4 +429,9 @@ func _input(event: InputEvent) -> void:
 				_choose("menu")
 			"epilogue_win", "epilogue_lose":
 				_choose("menu")
+			"rules":
+				if rules_index > 0:
+					_choose("rules_back")
+				else:
+					show_title()
 		get_viewport().set_input_as_handled()
