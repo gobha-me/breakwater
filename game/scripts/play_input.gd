@@ -123,8 +123,7 @@ func _hits(screen: Vector2) -> Array[Dictionary]:
 	var hits: Array[Dictionary] = []
 	for y in mission.get_size():
 		for x in mission.get_size():
-			var top := board.top_of(Vector2i(x, y))
-			var t := _ray_box(origin, dir, AABB(Vector3(x - 0.5, 0.0, y - 0.5), Vector3(1.0, top.y, 1.0)))
+			var t := _ray_box(origin, dir, board.bounds_of(Vector2i(x, y)))
 			if t < INF:
 				hits.append({"t": t, "tile": Vector2i(x, y), "unit": false})
 	for u in mission.get_units():
