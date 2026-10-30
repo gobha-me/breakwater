@@ -73,6 +73,17 @@ TEST_CASE("S3 offered seed boundaries are enforced at runtime and wrap to the fi
         ++checked;
     }
     CHECK(checked == 3);
+
+    std::istringstream successors{"34 36\n35 36\n978 980\n998 999"};
+    std::uint64_t from{};
+    std::uint64_t expected{};
+    checked = 0;
+    while (successors >> from >> expected) {
+        CAPTURE(from);
+        CHECK(next_offered(from) == expected);
+        ++checked;
+    }
+    CHECK(checked == 4);
 }
 
 TEST_CASE("S3 identical boards with different seed bytes retain distinct replay identities", "[s3][mutation][hash]") {
