@@ -87,6 +87,13 @@ func top_of(c: Vector2i) -> Vector3:
 	return Vector3(c.x * TILE, tile_top(elevation), c.y * TILE)
 
 
+## The visible terrain prism, shared by rendering and mouse picking.
+func bounds_of(c: Vector2i) -> AABB:
+	var top := top_of(c)
+	var width := TILE * 0.95
+	return AABB(Vector3(top.x - width * 0.5, 0.0, top.z - width * 0.5), Vector3(width, top.y, width))
+
+
 static func tile_top(elevation: int) -> float:
 	return BASE_HEIGHT + elevation * STEP_HEIGHT
 
@@ -141,8 +148,9 @@ func flash_building(c: Vector2i, hp: int) -> Tween:
 func _build_tile(c: Vector2i) -> void:
 	var elevation := _mission.get_elevation(c.x, c.y)
 	var height := tile_top(elevation)
-	var tile := _box(Vector3(TILE * 0.95, height, TILE * 0.95))
-	tile.position = Vector3(c.x * TILE, height * 0.5, c.y * TILE)
+	var bounds := bounds_of(c)
+	var tile := _box(bounds.size)
+	tile.position = bounds.get_center()
 	tile.material_override = _terrain_material(elevation)
 	_tile_mats.append(tile.material_override)
 	add_child(tile)
