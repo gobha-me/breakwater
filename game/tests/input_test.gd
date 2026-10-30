@@ -37,6 +37,7 @@ func _run() -> void:
 	await _frames(3)
 
 	_check_picking()
+	_failures += await preload("res://tests/blocked_feedback.gd").check(_main)
 	await _check_preview()
 	await _check_undo()
 	await _check_strike_hover()

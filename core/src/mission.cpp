@@ -330,7 +330,8 @@ void Mission::push_and_report(UnitId victim, Coord at, Direction dir) {
     const auto blocker = in_bounds(landing) ? board_.unit_at(landing) : std::nullopt;
     const PushOutcome outcome = board_.push(victim, dir);
     const Coord after = board_.unit(victim).pos;
-    events_.push_back({.kind = EventKind::UnitShoved, .unit = victim, .from = at, .to = after});
+    events_.push_back(
+        {.kind = EventKind::UnitShoved, .unit = victim, .from = at, .to = after, .value = static_cast<int>(dir)});
     switch (outcome) {
     case PushOutcome::Moved:
     case PushOutcome::NoEffect:

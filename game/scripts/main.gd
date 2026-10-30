@@ -327,7 +327,11 @@ func _play(e: Dictionary) -> void:
 		BreakwaterMission.EVENT_UNIT_MOVED:
 			tween = units.tween_to(id, to, 0.25)
 		BreakwaterMission.EVENT_UNIT_SHOVED:
-			tween = units.tween_to(id, to, 0.15) if e["from"] != e["to"] else null
+			if e["from"] == e["to"]:
+				var direction: Vector2i = input.DIRS[int(e["value"])]
+				tween = units.tween_bump(id, to + Vector3(direction.x, 0, direction.y))
+			else:
+				tween = units.tween_to(id, to, 0.15)
 		BreakwaterMission.EVENT_UNIT_DAMAGED:
 			tween = units.tween_flash(id, e["value"])
 		BreakwaterMission.EVENT_UNIT_DIED:

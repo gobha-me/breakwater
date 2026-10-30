@@ -132,7 +132,7 @@ enum class Rejection : std::uint8_t {
 /// an observation log, not state: they are not part of state_hash().
 enum class EventKind : std::uint8_t {
     UnitMoved,       ///< `unit` walked from `from` to `to`.
-    UnitShoved,      ///< `unit` was shoved or pulled from `from`; `to == from` when blocked.
+    UnitShoved,      ///< `unit` was shoved/pulled; `to == from` when blocked; `value` is the push Direction.
     UnitDamaged,     ///< `unit` has `value` HP left.
     UnitDied,        ///< `unit` died of damage at `from`.
     UnitDrowned,     ///< `unit` drowned at `to`.

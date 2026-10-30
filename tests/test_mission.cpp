@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <set>
@@ -234,8 +235,11 @@ TEST_CASE("a harpoon pull draws the unit two tiles away one tile closer", "[miss
         REQUIRE(mission.apply(PullCommand{.engineer = e, .dir = Direction::North}));
         CHECK(mission.board().unit(c).pos == Coord{3, 3});
         CHECK(mission.board().unit(c).hp == 2);
-        CHECK(mission.take_events() ==
-              std::vector<Event>{{.kind = EventKind::UnitShoved, .unit = c, .from = {3, 2}, .to = {3, 3}}});
+        CHECK(mission.take_events() == std::vector<Event>{{.kind = EventKind::UnitShoved,
+                                                           .unit = c,
+                                                           .from = {3, 2},
+                                                           .to = {3, 3},
+                                                           .value = static_cast<int>(Direction::South)}});
         CHECK(mission.action_state(e) == ActionState::Done);
     }
 
@@ -427,4 +431,28 @@ TEST_CASE("a preview is the outcome, and leaves the mission untouched", "[missio
     const auto refused = mission.preview(ShoveCommand{.engineer = e, .dir = Direction::North});
     REQUIRE_FALSE(refused);
     CHECK(refused.error() == Rejection::AlreadyActed);
+}
+
+TEST_CASE("blocked shove events retain their attempted direction", "[mission][shove][events]") {
+    for (const auto dir : std::array{Direction::North, Direction::East, Direction::South, Direction::West}) {
+        CAPTURE(dir);
+        Board board = flat_board();
+        const Coord origin{3, 3};
+        const Coord at = breakwater::step(origin, dir);
+        const auto actor = board.add_unit(UnitKind::Engineer, origin, 2);
+        const auto victim = board.add_unit(UnitKind::Engineer, at, 2);
+        const auto blocker = board.add_unit(UnitKind::Engineer, breakwater::step(at, dir), 2);
+        Mission mission = scenario(board);
+        REQUIRE(mission.apply(ShoveCommand{.engineer = actor, .dir = dir}));
+        const auto events = mission.take_events();
+        REQUIRE(events.size() == 3);
+        CHECK(events.front().kind == EventKind::UnitShoved);
+        CHECK(events.front().from == at);
+        CHECK(events.front().to == at);
+        CHECK(events.front().value == static_cast<int>(dir));
+        CHECK(mission.board().unit(victim).pos == at);
+        CHECK(mission.board().unit(victim).hp == 1);
+        CHECK(mission.board().unit(blocker).hp == 1);
+        CHECK(mission.action_state(actor) == ActionState::Done);
+    }
 }

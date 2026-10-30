@@ -40,6 +40,8 @@ var selected := -1
 var preview: PreviewView
 
 var _marks: Node3D
+var _refusal: Label3D
+var _refusal_tween: Tween
 
 
 func setup(owner_scene: Node3D) -> void:
@@ -167,10 +169,13 @@ func click(c: Vector2i, force_shove := false) -> void:
 ## Shoves whatever stands next to the selected engineer in direction `dir`
 ## (a DIRS index, which matches the bridge's DIR_ constants).
 func shove_toward(dir: int) -> void:
-	if not _accepting() or selected < 0:
+	if not _accepting():
+		return
+	if selected < 0:
+		_refuse("Select an engineer first.")
 		return
 	if _unit_at(_selected_pos() + DIRS[dir]).is_empty():
-		main.hud.say("Nothing to shove there.")
+		_refuse("Nothing to shove there.")
 		return
 	_apply("shove", main.mission.shove(selected, dir))
 
@@ -178,10 +183,13 @@ func shove_toward(dir: int) -> void:
 ## Pulls whatever stands two tiles from the selected engineer in direction
 ## `dir`, even one hidden behind another.
 func pull_toward(dir: int) -> void:
-	if not _accepting() or selected < 0:
+	if not _accepting():
+		return
+	if selected < 0:
+		_refuse("Select an engineer first.")
 		return
 	if _unit_at(_selected_pos() + DIRS[dir] * 2).is_empty():
-		main.hud.say("Nothing to pull there.")
+		_refuse("Nothing to pull there.")
 		return
 	_apply("pull", main.mission.pull(selected, dir))
 
@@ -206,6 +214,10 @@ func cycle() -> void:
 ## Called after any change to the mission: redraws the highlights for the
 ## current selection, dropping it if that engineer can no longer act.
 func refresh() -> void:
+	if _refusal != null:
+		_refusal.hide()
+	if _refusal_tween != null and _refusal_tween.is_valid():
+		_refusal_tween.kill()
 	if selected >= 0 and not (selected in _actionable_engineers()):
 		selected = -1
 	preview.clear()
@@ -279,13 +291,43 @@ func _accepting() -> bool:
 func _apply(verb: String, err: String) -> void:
 	preview.clear()
 	if not err.is_empty():
-		main.hud.say(err[0].to_upper() + err.substr(1) + ".")
+		var reason := err[0].to_upper() + err.substr(1) + "."
+		if verb in ["shove", "pull"]:
+			_refuse(reason)
+		else:
+			main.hud.say(reason)
 		return
 	main.hud.say("")
 	main.note_command(verb)
 	command_applied.emit(verb)
 	await main.play_events()
 	refresh()
+
+
+## A refusal is presentation only: no command, damage, or action is consumed.
+func _refuse(reason: String) -> void:
+	main.hud.say(reason)
+	main.audio.play("hit")
+	if _refusal == null:
+		_refusal = Label3D.new()
+		_refusal.name = "RefusedAction"
+		_refusal.text = "×"
+		_refusal.font_size = 96
+		_refusal.outline_size = 20
+		_refusal.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_refusal.no_depth_test = true
+		_refusal.render_priority = 12
+		add_child(_refusal)
+	if _refusal_tween != null and _refusal_tween.is_valid():
+		_refusal_tween.kill()
+	var at: Vector3 = main.board.top_of(_selected_pos()) if selected >= 0 else main.board.center()
+	_refusal.position = at + Vector3(0, 0.7, 0)
+	_refusal.modulate = Color(1.0, 0.35, 0.2)
+	_refusal.show()
+	_refusal_tween = create_tween().set_parallel()
+	_refusal_tween.tween_property(_refusal, "modulate:a", 0.0, 0.4)
+	_refusal_tween.tween_property(_refusal, "position:y", _refusal.position.y + 0.25, 0.4)
+	_refusal_tween.chain().tween_callback(_refusal.hide)
 
 
 func _select(id: int) -> void:
