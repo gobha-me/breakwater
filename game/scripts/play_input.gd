@@ -33,6 +33,10 @@ const MOVE_COLOR := Color(0.3, 0.95, 0.4, 0.45)
 const SHOVE_COLOR := Color(1.0, 0.6, 0.1, 0.6)
 const PULL_COLOR := Color(0.2, 0.85, 1.0, 0.6)
 const SELECT_COLOR := Color(1.0, 0.95, 0.3, 0.7)
+## One deliberate command may wait for a player animation, never an enemy phase.
+const QUEUEABLE_KEYS := [
+	KEY_W, KEY_UP, KEY_D, KEY_RIGHT, KEY_S, KEY_DOWN, KEY_A, KEY_LEFT, KEY_TAB, KEY_ESCAPE, KEY_Z, KEY_R, KEY_N, KEY_C
+]
 const PreviewView := preload("res://scripts/preview_view.gd")
 
 var main: Node3D
@@ -40,6 +44,8 @@ var selected := -1
 var preview: PreviewView
 
 var _marks: Node3D
+var _player_animation := false
+var _queued_key: InputEventKey
 
 
 func setup(owner_scene: Node3D) -> void:
@@ -220,49 +226,67 @@ func _unhandled_input(event: InputEvent) -> void:
 		if c.x >= 0:
 			click(c, event.shift_pressed)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_SPACE:
-				if main.playing:
-					main.skip()
-				else:
-					end_turn()
-			KEY_W, KEY_UP:
-				_act_toward(BreakwaterMission.DIR_NORTH, event.shift_pressed)
-			KEY_D, KEY_RIGHT:
-				_act_toward(BreakwaterMission.DIR_EAST, event.shift_pressed)
-			KEY_S, KEY_DOWN:
-				_act_toward(BreakwaterMission.DIR_SOUTH, event.shift_pressed)
-			KEY_A, KEY_LEFT:
-				_act_toward(BreakwaterMission.DIR_WEST, event.shift_pressed)
-			KEY_TAB:
-				cycle()
-			KEY_ESCAPE:
-				_select(-1)
-			KEY_H:
-				if event.shift_pressed:
-					main.hints.turn_off()
-				else:
-					main.hints.dismiss()
-			KEY_Z:
-				if _accepting():
-					main.undo()
-			KEY_M:
-				main.hud.say(main.audio.toggle_mute())
-			KEY_MINUS:
-				main.hud.say(main.audio.step_volume(-1))
-			KEY_EQUAL:
-				main.hud.say(main.audio.step_volume(1))
-			KEY_R:
-				main.restart(main.mission.get_seed())
-			KEY_N:
-				main.next_mission()
-			KEY_C:
-				if event.shift_pressed:
-					main.leave_campaign()
-				else:
-					main.start_campaign(BreakwaterMission.campaign_of(main.mission.get_seed()))
-			KEY_F5:
-				main.save_log()
+		if get_viewport().gui_get_focus_owner() == null:
+			_handle_key(event)
+
+
+func _handle_key(event: InputEventKey) -> void:
+	if main.playing and event.keycode in QUEUEABLE_KEYS:
+		get_viewport().set_input_as_handled()
+		if not _player_animation:
+			main.hud.say("Wait for playback to finish; Space skips it.")
+		elif _queued_key == null:
+			_queued_key = event.duplicate() as InputEventKey
+			main.hud.say("Command queued until the animation finishes.")
+		else:
+			main.hud.say("One command is already queued.")
+		return
+	match event.keycode:
+		KEY_SPACE:
+			if main.playing:
+				main.skip()
+			else:
+				end_turn()
+		KEY_W, KEY_UP:
+			_act_toward(BreakwaterMission.DIR_NORTH, event.shift_pressed)
+		KEY_D, KEY_RIGHT:
+			_act_toward(BreakwaterMission.DIR_EAST, event.shift_pressed)
+		KEY_S, KEY_DOWN:
+			_act_toward(BreakwaterMission.DIR_SOUTH, event.shift_pressed)
+		KEY_A, KEY_LEFT:
+			_act_toward(BreakwaterMission.DIR_WEST, event.shift_pressed)
+		KEY_TAB:
+			cycle()
+		KEY_ESCAPE:
+			_select(-1)
+		KEY_H:
+			if event.shift_pressed:
+				main.hints.turn_off()
+			else:
+				main.hints.dismiss()
+		KEY_Z:
+			if _accepting():
+				main.undo()
+		KEY_M:
+			main.hud.say(main.audio.toggle_mute())
+		KEY_MINUS:
+			main.hud.say(main.audio.step_volume(-1))
+		KEY_EQUAL:
+			main.hud.say(main.audio.step_volume(1))
+		KEY_R:
+			main.restart(main.mission.get_seed())
+		KEY_N:
+			main.next_mission()
+		KEY_C:
+			if event.shift_pressed:
+				main.leave_campaign()
+			else:
+				main.start_campaign(BreakwaterMission.campaign_of(main.mission.get_seed()))
+		KEY_F5:
+			main.save_log()
+		_:
+			return
+	get_viewport().set_input_as_handled()
 
 
 func _act_toward(dir: int, pull: bool) -> void:
@@ -284,8 +308,18 @@ func _apply(verb: String, err: String) -> void:
 	main.hud.say("")
 	main.note_command(verb)
 	command_applied.emit(verb)
+	_player_animation = verb in ["move", "shove", "pull"]
 	await main.play_events()
 	refresh()
+	_player_animation = false
+	main.hud.say("")
+	var queued := _queued_key
+	_queued_key = null
+	if queued != null:
+		if get_viewport().gui_get_focus_owner() == null:
+			_handle_key(queued)
+		else:
+			main.hud.say("Queued command cancelled: a control has focus.")
 
 
 func _select(id: int) -> void:
