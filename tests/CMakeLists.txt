@@ -9,7 +9,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(Catch2)
 
-add_executable(breakwater_tests test_rng.cpp test_board.cpp test_mission.cpp test_intents.cpp test_turn.cpp test_outcome.cpp test_log.cpp test_soak.cpp test_solver.cpp test_campaign.cpp)
+add_executable(breakwater_tests test_rng.cpp test_board.cpp test_mission.cpp test_intents.cpp test_turn.cpp test_outcome.cpp test_log.cpp test_soak.cpp test_solver.cpp test_campaign.cpp test_s3_contracts.cpp test_s3_mutations.cpp)
 target_link_libraries(breakwater_tests PRIVATE breakwater::core breakwater_warnings Catch2::Catch2WithMain)
 target_compile_definitions(breakwater_tests PRIVATE BREAKWATER_LOG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/logs")
 
@@ -34,3 +34,30 @@ if(BREAKWATER_BUILD_TOOLS)
     set_tests_properties(bw_replay.malformed.reason PROPERTIES PASS_REGULAR_EXPRESSION
                                                                "malformed.log:4: 'shove' direction must be N, E, S or W")
 endif()
+
+# Independent S3 contracts; strict assertion failures are explicitly classified.
+option(BREAKWATER_S3_EXPECT_BASE_FAILURES "Classify known base defects" ON)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+foreach(_case download_failure bad_checksum missing_checksum bad_archive configure_failure build_failure
+              export_failure missing_godot unknown_argument missing_artifact empty_artifact crashed_check script_error_check)
+    set(_expected)
+    set(_labels "s3;export")
+    if(_case MATCHES "^(unknown_argument|missing_artifact|empty_artifact|crashed_check|script_error_check)$")
+        list(APPEND _labels "expected-failing-on-base")
+        if(BREAKWATER_S3_EXPECT_BASE_FAILURES)
+            set(_expected --expect-base-failure)
+        endif()
+    endif()
+    add_test(NAME s3.export_${_case} COMMAND "${Python3_EXECUTABLE}"
+             "${CMAKE_CURRENT_SOURCE_DIR}/s3/export_failures.py" --case ${_case} ${_expected})
+    set_tests_properties(s3.export_${_case} PROPERTIES LABELS "${_labels}" SKIP_RETURN_CODE 77 TIMEOUT 20)
+endforeach()
+
+option(BREAKWATER_S3_REAL_EXPORT "Run the real desktop export and standalone replay integration" OFF)
+if(BREAKWATER_S3_REAL_EXPORT)
+    add_test(NAME s3.export_artifact COMMAND "${Python3_EXECUTABLE}"
+             "${CMAKE_CURRENT_SOURCE_DIR}/s3/export_artifact.py")
+    set_tests_properties(s3.export_artifact PROPERTIES LABELS "s3;export;integration"
+                         RUN_SERIAL TRUE TIMEOUT 4200)
+endif()
+
