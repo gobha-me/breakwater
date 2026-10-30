@@ -3,6 +3,7 @@ extends Node
 
 const Page := preload("res://ui/story/story_page.gd")
 const Audio := preload("res://scripts/audio.gd")
+const Book := preload("res://ui/story/story_book.gd")
 const INTRO := [
 	[
 		"The wall remembers.",
@@ -29,6 +30,8 @@ var screen := ""
 var intro_index := 0
 var settings_return := "title"
 var preferences: Node
+var book := Book.new()
+var briefed_seed := -1
 var fullscreen: bool:
 	get:
 		return bool(preferences.store.values.fullscreen)
@@ -37,9 +40,10 @@ var fullscreen: bool:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	preferences = get_node("/root/Preferences")
-	if direct_mission_requested():
+	if direct_mission_requested() and scripted_mission_requested():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
 		return
+	book.load_book()
 	var menu_buttons := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
 	for action in menu_buttons:
 		var button := InputEventJoypadButton.new()
@@ -53,6 +57,10 @@ func _ready() -> void:
 		start.device = -1
 		start.button_index = JOY_BUTTON_START
 		InputMap.action_add_event("pause_menu", start)
+	if direct_mission_requested():
+		_create_stage()
+		resume_mission()
+		return
 	show_intro()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--story-screen=title":
@@ -69,6 +77,14 @@ static func direct_mission_requested() -> bool:
 	for arg in args:
 		for key in ["seed", "campaign", "log", "autoplay", "capture"]:
 			if arg.begins_with("--%s=" % key):
+				return true
+	return false
+
+
+static func scripted_mission_requested() -> bool:
+	for argument in OS.get_cmdline_user_args():
+		for key in ["log", "autoplay", "capture"]:
+			if argument.begins_with("--%s=" % key):
 				return true
 	return false
 
@@ -107,20 +123,91 @@ func show_title() -> void:
 func start_mission() -> void:
 	if stage != null:
 		return
+	_create_stage()
+	stage.start_campaign(0)
+	resume_mission()
+
+
+func _create_stage() -> void:
 	stage = load("res://scenes/main.tscn").instantiate()
 	stage.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(stage)
-	stage.start_campaign(0)
 	preferences.bind_audio(stage.audio)
-	resume_mission()
 
 
 func resume_mission() -> void:
 	if stage == null:
 		return
-	page.hide()
+	if stage.campaign.active() and not stage.playing:
+		if stage.mission.get_outcome() == BreakwaterMission.OUTCOME_WON:
+			show_debrief()
+			return
+		if briefed_seed != stage.mission.get_seed():
+			show_briefing()
+			return
+	if page != null:
+		page.hide()
 	screen = "mission"
 	get_tree().paused = false
+
+
+func show_briefing() -> void:
+	if stage == null or not stage.campaign.active():
+		return
+	var entry: Dictionary = book.chapter(stage.campaign.index)
+	show_page(
+		"briefing",
+		entry.title,
+		(
+			"WATCH %d / %d\n\n%s\n\n%s"
+			% [stage.campaign.index + 1, stage.campaign.length(), entry.briefing, book.objective()]
+		),
+		[["deploy", "Take this watch"], ["menu", "Main menu"]]
+	)
+
+
+func show_debrief() -> void:
+	if stage == null or stage.mission.get_outcome() != BreakwaterMission.OUTCOME_WON:
+		return
+	var entry: Dictionary = book.chapter(stage.campaign.index)
+	var choices := [["menu", "Main menu"]]
+	if stage.campaign.index + 1 < stage.campaign.length():
+		choices.push_front(["advance_watch", "Take the next watch"])
+	show_page(
+		"debrief",
+		"Watch %d held." % (stage.campaign.index + 1),
+		(
+			"%s\n\nWatch score: %d    Campaign score: %d"
+			% [entry.debrief, stage.mission.get_score(), stage.campaign.score(stage.mission)]
+		),
+		choices
+	)
+
+
+func advance_watch() -> void:
+	if stage == null or stage.playing or stage.mission.get_outcome() != BreakwaterMission.OUTCOME_WON:
+		return
+	if not stage.campaign.active() or stage.campaign.index + 1 >= stage.campaign.length():
+		return
+	stage.next_mission()
+	briefed_seed = -1
+	show_briefing()
+
+
+func _process(_delta: float) -> void:
+	_observe_story()
+
+
+func _observe_story() -> void:
+	if stage == null or screen != "mission" or stage.playing or not stage.campaign.active():
+		return
+	if stage.mission.get_outcome() == BreakwaterMission.OUTCOME_WON:
+		show_debrief()
+	elif (
+		stage.mission.get_outcome() == BreakwaterMission.OUTCOME_IN_PROGRESS
+		and briefed_seed != stage.mission.get_seed()
+	):
+		show_briefing()
 
 
 func show_pause() -> void:
@@ -155,6 +242,7 @@ func show_settings(focus: String = "fullscreen") -> void:
 
 func clear_stage() -> void:
 	get_tree().paused = false
+	briefed_seed = -1
 	if stage != null:
 		stage.audio.silence()
 		remove_child(stage)
@@ -188,6 +276,12 @@ func _choose(id: String) -> void:
 			start_mission()
 		"resume":
 			resume_mission()
+		"deploy":
+			if stage != null and stage.mission.get_outcome() == BreakwaterMission.OUTCOME_IN_PROGRESS:
+				briefed_seed = stage.mission.get_seed()
+				resume_mission()
+		"advance_watch":
+			advance_watch()
 		"settings":
 			show_settings()
 		"fullscreen":
@@ -214,6 +308,11 @@ func _choose(id: String) -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
+	if screen == "mission":
+		_observe_story()
+		if screen != "mission":
+			get_viewport().set_input_as_handled()
+			return
 	if screen == "settings" and (event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right")):
 		var focus := get_viewport().gui_get_focus_owner()
 		if focus != null and focus.get_meta("choice", "") in ["master", "music", "sfx"]:
@@ -233,4 +332,6 @@ func _input(event: InputEvent) -> void:
 				resume_mission()
 			"settings":
 				_choose("back")
+			"briefing", "debrief":
+				show_title()
 		get_viewport().set_input_as_handled()

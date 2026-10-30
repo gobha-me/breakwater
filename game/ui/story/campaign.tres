@@ -1,0 +1,33 @@
+[gd_resource type="JSON" format=3]
+
+[resource]
+data = {
+  "objective": "Hold for five turns. Keep at least two cottages standing and one engineer alive. Each watch sends a fresh crew to another stretch of shore; only the campaign score carries between missions.",
+  "chapters": [
+    {
+      "title": "The first seam",
+      "briefing": "The storm has opened a seam in the old wall. Beyond it, three cottages still have lamps in their windows. This is where Mara, Ivo, and Ren take the first watch.\n\nThe poles are for turning a threat aside. Read the crawlers' strikes before you spend an engineer's action.",
+      "debrief": "The first watch leaves fresh gouges in the stone. Enough lamps remain lit for the next crew to find the shore. Someone ties a strip of orange cloth above the breach: held."
+    },
+    {
+      "title": "Rope for the tide",
+      "briefing": "Another crew takes another stretch of shore. The water is higher than the old marks, and the harbour ropes hum under load.\n\nA harpoon can bring a crawler closer without letting its strike reach a cottage. Check the space between you before you throw.",
+      "debrief": "The ropes come back wet and heavy. The watch has bought another stretch of coast its breathing room. The ledger records what was saved, not how neat the orders looked."
+    },
+    {
+      "title": "Room to retreat",
+      "briefing": "The tide has covered the path the crews used on their way out. Behind the cottages, people carry blankets toward higher ground.\n\nDo not spend your last safe step too soon. Crawlers can swim; engineers cannot. Make each retreat leave a worse angle for the next strike.",
+      "debrief": "The sea takes the low path. It does not take the whole town. On higher ground, an engineer plants a pole upright so the following watch can judge the water by it."
+    },
+    {
+      "title": "The warning bell",
+      "briefing": "The bell is hoarse now. People no longer look toward the sound; they look toward the orange coats and wait for a signal.\n\nA crawler keeps the direction of its declared strike when you move it. Put an empty tile, or another crawler, where that strike will land.",
+      "debrief": "The bell rings again, and this time an answer comes from inland. There are still doors to knock on, still hands to pass a line to. One watch remains."
+    },
+    {
+      "title": "Keep a light",
+      "briefing": "There is no grand repair left to make tonight. The last watch is a line of tools between the water and the houses.\n\nHold this stretch for five turns. Leave a light for whoever comes down to the seawall in the morning.",
+      "debrief": "The final orders pass down the line. The sea is still high; the damage is still real. But enough of the town stands to give the morning a place to begin."
+    }
+  ]
+}
