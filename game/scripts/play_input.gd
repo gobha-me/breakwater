@@ -345,7 +345,7 @@ func _draw_marks() -> void:
 	var here := _selected_pos()
 	_marks.add_child(_quad(board.top_of(here), SELECT_COLOR, 0.95))
 	for c in mission.reachable(selected):
-		_marks.add_child(_quad(board.top_of(c), MOVE_COLOR, 0.7))
+		_marks.add_child(_quad(board.top_of(c), MOVE_COLOR, 0.7, true))
 	for d in DIRS:
 		var target: Vector2i = here + d
 		if not _unit_at(target).is_empty():
@@ -355,7 +355,7 @@ func _draw_marks() -> void:
 			_marks.add_child(_quad(board.top_of(far), PULL_COLOR, 0.85))
 
 
-func _quad(top: Vector3, color: Color, size: float) -> MeshInstance3D:
+func _quad(top: Vector3, color: Color, size: float, over_scenery := false) -> MeshInstance3D:
 	var mark := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(size, size)
@@ -364,6 +364,10 @@ func _quad(top: Vector3, color: Color, size: float) -> MeshInstance3D:
 	mat.albedo_color = color
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Grass and taller neighbours must not hide an actionable tile. Strikes
+	# keep their higher priority (10), so warnings remain above these marks.
+	mat.no_depth_test = over_scenery
+	mat.render_priority = 5 if over_scenery else 0
 	mark.material_override = mat
 	mark.position = top + Vector3(0, 0.03, 0)
 	return mark
