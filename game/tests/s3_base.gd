@@ -63,9 +63,13 @@ func _frames(count: int) -> void:
 
 
 func _settle() -> void:
-	var game := _gameplay()
-	while is_instance_valid(game) and bool(game.get("playing")):
+	# Input dispatch and a queued command can start playback on the next frame.
+	# Require stable idle frames rather than observing a gap between animations.
+	var idle := 0
+	while idle < 3:
 		await process_frame
+		var game := _gameplay()
+		idle = 0 if is_instance_valid(game) and bool(game.get("playing")) else idle + 1
 
 
 func _gameplay(node: Node = null) -> Node:

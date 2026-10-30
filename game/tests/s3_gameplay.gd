@@ -109,6 +109,7 @@ func _animation_action() -> void:
 	_check(reference.shove(0, BreakwaterMission.DIR_WEST).is_empty(), "committed log's following shove is legal")
 	_main.input.click(_at(0))
 	var point: Vector2 = root.get_camera_3d().unproject_position(_main.board.top_of(Vector2i(1, 3)))
+	var frame := Engine.get_process_frames()
 	if _case == "same_frame_action":
 		for down in [true, false]:
 			var event := InputEventMouseButton.new()
@@ -119,8 +120,11 @@ func _animation_action() -> void:
 	else:
 		await _click_screen(point)
 		await _frames(3)
-	_check(_main.playing, "move animation remains active before the shove key")
+	if _case != "same_frame_action":
+		_check(_main.playing, "move animation remains active before the shove key")
 	_key_now(KEY_A)
+	if _case == "same_frame_action":
+		_check(Engine.get_process_frames() == frame, "move and shove events are injected in the same process frame")
 	await _settle()
 	await _frames(4)
 	await _settle()
