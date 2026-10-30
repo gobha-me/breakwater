@@ -21,7 +21,14 @@ void vertex() {
 
 void fragment() {
 	float depth = texture(depth_texture, SCREEN_UV).x;
+	// The depth texture is 0..1 on both backends, but OpenGL's NDC Z is
+	// -1..1. Using Vulkan's range there reconstructs a point in front of
+	// the water, clamps thickness to zero and turns the whole sea to foam.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(SCREEN_UV, depth) * 2.0 - 1.0;
+#else
 	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
+#endif
 	vec4 view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 	view.xyz /= view.w;
 	float thickness = max(-view.z - (-VERTEX.z), 0.0);
