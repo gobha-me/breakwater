@@ -1,0 +1,8 @@
+{
+  "water_gl3": {
+    "script": "s3_render.gd",
+    "issue": 4,
+    "xfail": true,
+    "render": true
+  }
+}
