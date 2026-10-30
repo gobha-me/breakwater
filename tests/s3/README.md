@@ -4,6 +4,12 @@ These tests were authored against `412d9cbbe92d74fa5bfda0915e2c961303643273`
 and the read-only QA baseline, without consulting fix branches. They exercise
 the real core, scene, input dispatch, framebuffer, and export script.
 
+`raised_move_gl3` keeps the original seed-20 control. The separate
+`raised_move_variants_gl3` covers all three engineers over three seeds, retaining
+the same colour threshold. An independent triangle-mesh oracle excludes samples
+hidden by units or board props. The broader base fixture has a marginal 12/49
+pixel shortfall at one tile; see `REPORT.md` for that limitation.
+
 `python3 tests/s3/run.py --case NAME` runs a strict assertion. See `cases.json`
 for names. Rendering cases require Xvfb and always select OpenGL3. The runner
 isolates Godot user data below `build/s3/`, saves logs and screenshots there,
@@ -55,6 +61,9 @@ passes the merged profile through `--coverage-info`; Mull's implicit profile
 selection undercounted inline/header coverage on this host. Summary tables
 show the raw killed/total score and list timeouts separately. The optional
 second argument selects a report subdirectory, e.g. `mull-final`.
+The focused C++ contracts include exact RNG rejection boundaries, runtime
+offered-seed bounds, all seed bytes in replay identity, and (on Linux) a guarded
+input page that exposes reads past a replay string_view's end.
 
 For the unchanged local CI gate use `CMAKE_BUILD_PARALLEL_LEVEL=2`,
 `CLANG_FORMAT=clang-format-20`, `RUN_CLANG_TIDY="$PWD/tests/s3/tidy.sh"`, and

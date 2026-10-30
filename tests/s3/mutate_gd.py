@@ -25,6 +25,7 @@ MUTATIONS = {
     "same_frame_action": (INPUT, *ACTION),
     "enemy_phase_action": (INPUT, *ACTION),
     "raised_move_gl3": (INPUT, '_marks.add_child(_quad(board.top_of(c), MOVE_COLOR, 0.7))', 'pass'),
+    "raised_move_variants_gl3": (INPUT, '_marks.add_child(_quad(board.top_of(c), MOVE_COLOR, 0.7))', 'pass'),
     "water_gl3": ("game/shaders/water.gdshader",
                   'ALBEDO = mix(water.rgb, foam_color.rgb, foam * foam_color.a);',
                   'ALBEDO = vec3(1.0);'),

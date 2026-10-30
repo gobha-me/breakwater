@@ -11,6 +11,12 @@ func _test() -> void:
 	match _case:
 		"raised_move_gl3":
 			await _raised_marks()
+		"raised_move_variants_gl3":
+			for seed in [20, 19, 21]:
+				for engineer in 3:
+					_main.restart(seed)
+					await _frames(3)
+					await _raised_marks(engineer, "seed%d-engineer%d-" % [seed, engineer])
 		"water_gl3":
 			await _water()
 		"column_seam_gl3":
@@ -29,14 +35,15 @@ func _capture(name: String) -> Image:
 	return image
 
 
-func _raised_marks() -> void:
-	var before := await _capture("unselected")
+func _raised_marks(engineer := 1, prefix := "") -> void:
+	var visibility := preload("res://tests/s3_visibility.gd").new()
+	var before := await _capture(prefix + "unselected")
 	var units: Array = _main.mission.get_units()
-	var unit: Dictionary = units[1]
+	var unit: Dictionary = units[engineer]
 	_main.input.click(Vector2i(unit["x"], unit["y"]))
-	var after := await _capture("selected")
+	var after := await _capture(prefix + "selected")
 	var tiles := 0
-	for tile in _main.mission.reachable(1):
+	for tile in _main.mission.reachable(engineer):
 		var elevation: int = _main.mission.get_elevation(tile.x, tile.y)
 		if elevation < 3 or elevation > 6:
 			continue
@@ -45,12 +52,19 @@ func _raised_marks() -> void:
 		for dz in range(-3, 4):
 			for dx in range(-3, 4):
 				var world: Vector3 = _main.board.top_of(tile) + Vector3(dx * 0.075, 0.04, dz * 0.075)
+				if visibility.obscured(_main.units, root.get_camera_3d(), world):
+					continue
+				if visibility.obscured(_main.board, root.get_camera_3d(), world):
+					continue
 				var pixel := _pixel(world)
 				var a := before.get_pixelv(pixel)
 				var b := after.get_pixelv(pixel)
 				if b.g - a.g > 0.04 and a.r - b.r > 0.025:
 					changed += 1
 				sampled += 1
+		if sampled < 9:
+			print("S3 unit meshes obscure most of raised top %s; not a visible mark fixture" % tile)
+			continue
 		_check(
 			changed >= sampled * 0.25,
 			"raised grass %s: visible green move mark (%d/%d pixels)" % [tile, changed, sampled]

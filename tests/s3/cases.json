@@ -103,5 +103,11 @@
     "issue": 10,
     "xfail": true,
     "render": true
+  },
+  "raised_move_variants_gl3": {
+    "script": "s3_render.gd",
+    "issue": 3,
+    "xfail": true,
+    "render": true
   }
 }

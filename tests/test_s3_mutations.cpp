@@ -1,17 +1,26 @@
 #include "breakwater/log.hpp"
 #include "breakwater/mission.hpp"
+#include "breakwater/rng.hpp"
 #include "breakwater/seeds.hpp"
 #include "breakwater/solver.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstddef>
+#include <cstdint>
+#include <cstring>
 #include <format>
 #include <fstream>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <variant>
 #include <vector>
+
+#if defined(__linux__)
+#include <sys/mman.h>
+#include <unistd.h>
+#endif
 
 using namespace breakwater;
 
@@ -35,6 +44,47 @@ std::string read_fixture(const std::string& name) {
 }
 
 } // namespace
+
+TEST_CASE("S3 bounded RNG rejects zero but accepts the exact rejection threshold", "[s3][mutation][rng]") {
+    // Inverting the specified SplitMix64 permutation gives first draws 0
+    // and 1. With bound 3, the rejection threshold is exactly 1. Ordinary
+    // sampling almost never reaches either boundary on a 64-bit generator.
+    Rng rejected{0x61C8864680B583EBULL};
+    CHECK(rejected.below(3) == 1U);
+    CHECK(rejected.next() == 0x6E789E6AA1B965F4ULL);
+
+    Rng accepted{0xF8364607E9C949BDULL};
+    CHECK(accepted.below(3) == 1U);
+    CHECK(accepted.next() == 0xFFF81B27EE6EC5CFULL);
+}
+
+TEST_CASE("S3 offered seed boundaries are enforced at runtime and wrap to the first seed", "[s3][mutation][seeds]") {
+    // Read runtime inputs so a constexpr/static_assert check cannot conceal
+    // an IR mutant of the actual function called by the game.
+    std::istringstream inputs{"999 1000 1001 18446744073709551615"};
+    std::uint64_t last{};
+    REQUIRE(inputs >> last);
+    REQUIRE(is_offered(last));
+    CHECK(next_offered(last) == 0);
+    std::uint64_t outside{};
+    int checked = 0;
+    while (inputs >> outside) {
+        CHECK_FALSE(is_offered(outside));
+        ++checked;
+    }
+    CHECK(checked == 3);
+}
+
+TEST_CASE("S3 identical boards with different seed bytes retain distinct replay identities", "[s3][mutation][hash]") {
+    const auto board = dry_island();
+    const auto zero = Mission::from_board(0, board, {.intents = {}, .spawns = {}});
+    for (unsigned byte = 0; byte < sizeof(std::uint64_t); ++byte) {
+        CAPTURE(byte);
+        const auto seed = std::uint64_t{1} << (8 * byte);
+        const auto changed = Mission::from_board(seed, board, {.intents = {}, .spawns = {}});
+        CHECK(changed.state_hash() != zero.state_hash());
+    }
+}
 
 TEST_CASE("S3 committed mission logs retain every published state hash", "[s3][mutation][replay]") {
     for (const std::string name : {"win-seed20", "loss-town-seed19", "loss-engineers-seed39"}) {
@@ -155,3 +205,29 @@ TEST_CASE("S3 replay parsing accepts long whitespace at every record boundary", 
     REQUIRE(parsed->commands.size() == 1);
     CHECK(std::holds_alternative<EndTurnCommand>(parsed->commands.front()));
 }
+
+#if defined(__linux__)
+TEST_CASE("S3 replay parsing respects a view ending at an unreadable page", "[s3][mutation][log][boundary]") {
+    const auto page_size = sysconf(_SC_PAGESIZE);
+    REQUIRE(page_size > 0);
+    const auto page = static_cast<std::size_t>(page_size);
+    const auto bytes = page * 2;
+    void* const mapped = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    REQUIRE(mapped != MAP_FAILED);
+    const auto unmap = [bytes](void* address) { (void)munmap(address, bytes); };
+    const std::unique_ptr<void, decltype(unmap)> storage{mapped, unmap};
+    auto* const guard = static_cast<char*>(storage.get()) + page;
+    REQUIRE(mprotect(guard, page, PROT_NONE) == 0);
+    // No terminator is required by string_view. A read past its trailing
+    // whitespace reaches the guard, rather than accidentally readable memory.
+    constexpr std::string_view input = "breakwater-log 1\nseed 20\nend   ";
+    REQUIRE(input.size() < page);
+    char* const start = guard - input.size();
+    std::memcpy(start, input.data(), input.size());
+    const auto parsed = parse_log(std::string_view{start, input.size()});
+    REQUIRE(parsed);
+    CHECK(parsed->seed == 20);
+    REQUIRE(parsed->commands.size() == 1);
+    CHECK(std::holds_alternative<EndTurnCommand>(parsed->commands.front()));
+}
+#endif

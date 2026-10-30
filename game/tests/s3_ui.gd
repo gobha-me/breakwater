@@ -68,14 +68,17 @@ func _pause() -> void:
 		return
 	var mission = _gameplay().get("mission")
 	var before: String = mission.get_state_hash_hex()
+	var selection: int = _gameplay().get("input").selected
 	await _key(KEY_ESCAPE)
 	_check(_button("resume|continue") != null, "Escape opens a pause menu with Resume")
 	_key_now(KEY_SPACE)
 	_key_now(KEY_TAB)
 	await _frames(8)
 	_check(mission.get_state_hash_hex() == before, "paused Space and Tab do not alter gameplay")
+	_check(_gameplay().get("input").selected == selection, "paused Tab does not change the selected engineer")
 	if await _press("resume|continue"):
 		_check(mission.get_state_hash_hex() == before, "Resume does not replay commands pressed while paused")
+		_check(_gameplay().get("input").selected == selection, "Resume discards selection keys pressed while paused")
 		await _key(KEY_SPACE)
 		await _settle()
 		_check(mission.get_state_hash_hex() != before, "Resume restores gameplay input")
