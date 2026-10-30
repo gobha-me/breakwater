@@ -1,0 +1,8 @@
+{
+  "raised_move_gl3": {
+    "script": "s3_render.gd",
+    "issue": 3,
+    "xfail": false,
+    "render": true
+  }
+}
