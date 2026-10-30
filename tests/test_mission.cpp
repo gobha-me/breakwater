@@ -243,6 +243,34 @@ TEST_CASE("a harpoon pull draws the unit two tiles away one tile closer", "[miss
         CHECK(mission.action_state(e) == ActionState::Done);
     }
 
+    SECTION("an eastward pull reports its westward push direction") {
+        const auto c = board.add_unit(UnitKind::Crawler, {5, 4}, 2);
+        Mission mission = scenario(board);
+        REQUIRE(mission.apply(PullCommand{.engineer = e, .dir = Direction::East}));
+        CHECK(mission.board().unit(c).pos == Coord{4, 4});
+        CHECK(mission.board().unit(c).hp == 2);
+        CHECK(mission.action_state(e) == ActionState::Done);
+        CHECK(mission.take_events() == std::vector<Event>{{.kind = EventKind::UnitShoved,
+                                                           .unit = c,
+                                                           .from = {5, 4},
+                                                           .to = {4, 4},
+                                                           .value = static_cast<int>(Direction::West)}});
+    }
+
+    SECTION("a westward pull reports its eastward push direction") {
+        const auto c = board.add_unit(UnitKind::Crawler, {1, 4}, 2);
+        Mission mission = scenario(board);
+        REQUIRE(mission.apply(PullCommand{.engineer = e, .dir = Direction::West}));
+        CHECK(mission.board().unit(c).pos == Coord{2, 4});
+        CHECK(mission.board().unit(c).hp == 2);
+        CHECK(mission.action_state(e) == ActionState::Done);
+        CHECK(mission.take_events() == std::vector<Event>{{.kind = EventKind::UnitShoved,
+                                                           .unit = c,
+                                                           .from = {1, 4},
+                                                           .to = {2, 4},
+                                                           .value = static_cast<int>(Direction::East)}});
+    }
+
     SECTION("a unit between blocks it: both take a bump, neither moves") {
         const auto far = board.add_unit(UnitKind::Crawler, {5, 4}, 2);
         const auto near = board.add_unit(UnitKind::Crawler, {4, 4}, 2);
