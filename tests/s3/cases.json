@@ -1,0 +1,7 @@
+{
+  "ring_explanation": {
+    "script": "s3_gameplay.gd",
+    "issue": 7,
+    "xfail": true
+  }
+}
