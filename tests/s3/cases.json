@@ -1,0 +1,32 @@
+{
+  "same_frame_keys": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": false
+  },
+  "animation_key": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "animation_action": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "same_frame_action": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "enemy_phase_key": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "enemy_phase_action": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  }
+}
