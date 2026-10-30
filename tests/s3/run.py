@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 
+from base_product import product_is_base
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads(Path(__file__).with_name("cases.json").read_text())
@@ -39,7 +40,15 @@ def invoke(name, case, out, env, *, script_case=None, extra=()):
     log = result.stdout
     (out / ((script_case or name) + ".log")).write_text(log)
     print(log, end="")
-    if ERRORS.search(log) or result.returncode not in (0, 1):
+    diagnostics = log
+    if name == "corrupt_settings":
+        # This exact parser diagnostic is caused by the deliberately malformed
+        # fixture. Recovery is still asserted through the real settings UI;
+        # every other engine/script error remains an infrastructure failure.
+        diagnostics = re.sub(
+            r"^ERROR: ConfigFile parse error at user://settings.cfg:0: Unexpected EOF while parsing simple tag\.$",
+            "S3 expected malformed-config diagnostic", diagnostics, flags=re.M)
+    if ERRORS.search(diagnostics) or result.returncode not in (0, 1):
         raise RuntimeError(f"Godot infrastructure failure: exit {result.returncode}")
     if name == "quit_menu" and "S3 QUIT ARMED" in log and result.returncode == 0:
         return True
@@ -85,9 +94,13 @@ def main():
         print(f"S3 INFRASTRUCTURE {name}: {error}", file=sys.stderr)
         return 2
     if passed:
-        print(f"{'XPASS' if case['xfail'] and args.expect_base_failure else 'PASS'} {name}")
+        expected = case["xfail"] and args.expect_base_failure and product_is_base()
+        print(f"{'XPASS' if expected else 'PASS'} {name}")
         return 0
     if args.expect_base_failure and case["xfail"]:
+        if not product_is_base():
+            print("FAIL changed product: base XFAIL classification is disabled")
+            return 1
         print(f"XFAIL issue {case['issue']}: {name} (assertions remain strict)")
         return 77
     return 1

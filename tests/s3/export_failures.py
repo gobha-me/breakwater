@@ -11,12 +11,13 @@ import sys
 import tempfile
 import unittest
 
+from base_product import product_is_base
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = ["download_failure", "bad_checksum", "missing_checksum", "bad_archive",
          "configure_failure", "build_failure", "export_failure", "missing_godot",
-         "unknown_argument", "crashed_check", "script_error_check"]
-KNOWN = {"unknown_argument", "crashed_check", "script_error_check"}
+         "unknown_argument", "missing_artifact", "empty_artifact", "crashed_check", "script_error_check"]
+KNOWN = {"unknown_argument", "missing_artifact", "empty_artifact", "crashed_check", "script_error_check"}
 
 
 class ExportContract(unittest.TestCase):
@@ -129,6 +130,16 @@ class ExportContract(unittest.TestCase):
         self.assertFalse(self.calls.exists(), "invalid arguments must fail before downloads/builds")
         self.assertRegex(result.stdout.lower(), "usage|unknown|invalid")
 
+    def test_missing_artifact(self):
+        self.dependency("godot", 'exit 0\n')
+        self.assertNotEqual(self.run_script().returncode, 0,
+                            "an exporter that produced no artifact must not report success")
+
+    def test_empty_artifact(self):
+        self.dependency("godot", ': > build/export/breakwater.x86_64\n')
+        self.assertNotEqual(self.run_script().returncode, 0,
+                            "an empty, nonexecutable artifact must not report success")
+
     def check_fixture(self, *, crash):
         logs = self.path / "tests/logs"
         logs.mkdir(parents=True)
@@ -165,6 +176,9 @@ def main():
     if result.wasSuccessful():
         return 0
     if args.expect_base_failure and args.case in KNOWN:
+        if not product_is_base(export_only=True):
+            print("FAIL changed export script: base XFAIL classification is disabled")
+            return 1
         print("XFAIL issue 8: export_" + args.case)
         return 77
     return 1

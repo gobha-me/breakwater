@@ -1,55 +1,126 @@
-# Independent S3 tests — work in progress
+# Independent S3 behavior tests
 
 Agent: Codex (via Projects Lead)
 
-Test-author branch: `tests/fix-pass`, starting at
-`412d9cbbe92d74fa5bfda0915e2c961303643273`. No other branch or worktree
-has been fetched, read, checked out or diffed. QA baseline checksums verified
-without modifying the baseline. No forge writes; the run log contains only
-`local-only run, no forge writes`. PR/issue numbers: none (local only).
+Base: `412d9cbbe92d74fa5bfda0915e2c961303643273`. Resumed checkpoint:
+`1639f8de2f89831823a12316a1a2734f2a816889`. Aggregate branch: `tests/fix-pass`.
+No other branch/worktree has been fetched, read, checked out or diffed. No forge
+writes: `forge-actions.log` contains only `local-only run, no forge writes`.
+All issue numbers below are supplied issue-list numbers; forge issue/PR numbers
+are **none**. Per-item local branches/drafts and final heads are recorded at the
+end when materialized directly from base through temporary indexes.
 
-The test-author deliverable is one local branch covering the ten supplied
-issue-list numbers; these numbers are not forge issue numbers. Focused test
-commits and final head will be recorded below. Product files may be changed
-temporarily only for the expressly requested mutation experiments and restored
-with `git checkout -- FILE`; none will be committed.
+Only tests, test helpers, generated test UIDs, and this report are committed.
+Product mutations are temporary experiments, restored with the required
+`git checkout -- FILE`; no planted mutant is committed. No workflow or product
+build script is edited. The only CMake wiring change is in `tests/CMakeLists.txt`,
+explicitly included in the restored test-author scope.
 
-| Item | Behavior contract | Initial status |
+## Behavior evidence on base
+
+| Item | Strict contract and result | Mutation evidence / limitation |
 | --- | --- | --- |
-| 1 | Raised tile top projects to identical hover/click coordinate; actual click moves to it | Authored; runtime pending |
-| 2 | Same-frame keys; Tab during movement/enemy playback; Space skip does not double-end | Authored; runtime pending |
-| 3 | Raised grass move markers change rendered pixels | Authored; GL3 run pending |
-| 4 | Open sea and flooded interiors retain blue colour | Authored; GL3 run pending |
-| 5 | Blocked shove has visible explanatory feedback; exact core collision events | Authored; runtime pending |
-| 6 | Column 3/4 has no long bright stripe, compared with peer boundaries; movement crosses normally | Authored; GL3 run pending |
-| 7 | Visible help links ring/halo to acted/spent/done/stunned state | Authored; runtime pending |
-| 8 | Real export plus dependency failures, invalid flags, crashed/erroring replay despite matching hash | Failure contracts authored; real export pending |
-| 9 | Startup title/story and a usable skip control; skip preserves turn 1 | Authored; runtime pending |
-| 10 | Start/settings/quit, pause blocks commands, real fullscreen toggle, fresh-process persistence, corrupt config recovery | Authored; runtime pending |
+| 1 | Three seeds, at least 60 empty raised tops; hover/click coordinates and a real move. 14/160 coordinate assertions fail. An independent triangle-mesh visibility oracle confirms the tested centres are visible; pick boxes select neighbouring units. | Planted wrong-coordinate pick fails; already failing on base, not a causal kill. |
+| 2 | Real press/release events: two Tabs in one frame, Z/Tab ordering, move/shove in one frame, Tab/shove during movement and enemy playback, Space skip without double-ending. Same-frame selection passes; five animation/action cases fail. | Same-frame Tab removal is a causal kill. Other planted key/action changes fail tests already failing on base. |
+| 3 | GL3 framebuffer comparison requires green movement colour on nine reachable raised-grass tiles. Base passes, 17-23/49 changed pixels per tile. | Removing legal-move quads causes nine strict pixel failures (0/49 each), a causal kill on GL3. The reported base defect is not reproduced by this seed-20 fixture; no assertion is fabricated to force a failure. |
+| 4 | Real GL3 pixels: open sea and late-tide flooded interiors retain blue. Base fails 0/16 sea and 0/12 flooded samples. | Forced white shader fails; already failing on base. |
+| 5 | Real discovered collision (seed 1, engineer 1, east), stationary victim, command actually applies; message explaining block/bump/collision or visible horizontal recoil required. Core additionally asserts exact stationary shove and damage events for edge, unit and building blockers. | No feedback on base. Removed damage flash fails; already failing on base. |
+| 6 | Core movement crosses every column boundary in both directions. GL3 rejects a long flat light stripe, while allowing normal dark grid gaps. Centre gap is anomalously uniform/light and fails. | Planted white centre strip fails; already failing on base. |
+| 7 | Enable real hints, read/dismiss them, move and shove a real engineer into DONE, and inspect contextual help. A ring/halo/circle must be linked to acted/spent/done/stunned state in the same explanation. Base fails. | Disabling real hints fails; already failing on base. |
+| 8 | Real Linux export and independent standalone replay PASS for all three committed missions. Thirteen dependency/failure fixtures run the exact export script bytes: eight pass and five expose false success (invalid option, missing artifact, empty artifact, failed runtime after a matching hash, script error after matching hash). | Export script is never mocked; only dependency failures are injected. Real export logs and artifact SHA256s retained. Desktop validated; no web build claimed. |
+| 9 | Startup identifies Breakwater, provides a visible skip/start control, actually leaves the frame and preserves gameplay turn 1. Base lacks title/story controls and fails. | No intro implementation exists to remove meaningfully; mutation validation unavailable. |
+| 10 | Main menu Start/Settings/Quit, pause blocks commands including queued commands after Resume, process really exits on Quit, real fullscreen-state change, fresh-process persistence, recovery from malformed config. All six cases fail on missing base controls. | Menu/pause/fullscreen implementations are absent; seven UI cases including item 9 lack meaningful removal-mutant validation. This is an explicit coverage limitation. |
 
-Expected failures are classified only after a complete strict assertion verdict.
-CTest labels them `expected-failing-on-base` and reports code 77 as skipped,
-with an explicit XFAIL line. Script errors, timeouts, crashes, empty test runs,
-and renderer failures are hard failures. Configure
-`-DBREAKWATER_S3_EXPECT_BASE_FAILURES=OFF` to enforce fixed behavior.
+All rendering contracts select `--rendering-driver opengl3 --rendering-method
+gl_compatibility` under Xvfb and assert the actual renderer. Screenshots and logs
+are in `build/s3/`; mutation runs retain their own captures under the run's
+`mutants/`. QA baseline SHA256SUMS verified without modifying the baseline.
+Current renderer is Godot 4.7.2 official, Mesa 25.2.8 llvmpipe (LLVM 20.1.2);
+the read-only QA capture used Mesa 25.0.7/LLVM 19.1.7.
 
-Scene tests are registered only when the extension is enabled and Godot is
-installed at configure time; core-only sanitizer/GCC jobs remain independent.
-The full dev suite requires a built extension and imported Godot resources.
+## Classification and testability
 
-Existing assertions/goldens changed: none. Workflow/build scripts changed:
-none. New wiring is confined to `tests/CMakeLists.txt`. No testability seams
-have been added to product code.
+Assertions stay strict. A complete, nonempty assertion verdict is required
+before a known base defect can return CTest skip code 77 and print XFAIL. Labels
+are `s3`, `behavior`/`export`, and `expected-failing-on-base`. Infrastructure,
+script errors, crashes and timeouts are hard failures. The one accepted engine
+diagnostic is the exact ConfigFile parse error caused by the deliberately
+malformed `corrupt_settings` fixture; real settings recovery is still required.
 
-Mutation gate: Mull 0.35.0, Clang 20.1.x, frontend
-`/usr/lib/mull-ir-frontend-20`; per-file baseline and survivor investigation
-pending. GDScript mutations will distinguish causal kills from tests that
-already fail on base. Missing menu/story implementations have no corresponding
-behavior to mutate; that limitation will be recorded rather than fabricating
-an implementation.
+XFAIL classification also verifies SHA256s of the base product. Changed product
+code fails strictly even when the base-failure option is enabled. A planted
+animation-input mutant demonstrated exit 1 with `--expect-base-failure`, rather
+than 77; its log is in `mutants/animation_key-mutant/classification-check/`.
+`-DBREAKWATER_S3_EXPECT_BASE_FAILURES=OFF` enforces strict verdicts on base too.
+An import fixture prepares actual assets before scene cases run. Empty/missing
+resources cannot be classified as expected behavior failures.
 
-Core dumps: unlimited, not disabled. Godot test subprocesses run from the
-run's `cores/` directory via `BW_S3_CORES`; any generated dumps will be listed
-and explained. Generated builds/caches/logs are below WORKTREE or RUN_DIR.
+No product seam was added. UI tests find visible captions and the real mission
+recursively, permitting scene changes or a gameplay child. Missing UI code is
+not replaced by fake controls. The mutation runner records unavailable tests
+instead of inventing implementations or claiming causal kills.
+
+## Local CI
+
+Exact repository gates were executed with installed Clang 20/GCC 14/Godot
+4.7.2, build parallelism 2, and the test-only two-worker clang-tidy wrapper.
+
+| Gate | Result / evidence |
+| --- | --- |
+| C++ format, GDScript format and lint | PASS; rerun after harness edits. |
+| ASan+UBSan CTest | 82/82, including five explicitly expected export assertions. |
+| GCC CTest | 82/82, including five expected export assertions. |
+| Dev CTest | 102/102, including 22 explicitly expected assertions. |
+| clang-tidy | PASS after fixing const-correctness in the new test; no suppressions. |
+| Replay | 16/16 identical across Clang/GCC debug/release. |
+| Seed proofs | 990 offered seeds proven by replayed witnesses; 10 rejected, 0 mismatches. |
+| Godot smoke/autoplay/injected input | PASS; missions, campaign, saved logs and saved campaign replay correctly. |
+| `tools/check.sh` | Ran every gate; exited at the default golden capture. Vulkan lacks `VK_KHR_surface`; the capture gate rejects the resulting fallback errors. `build/s3/check.log`, `build/golden/capture.log`. |
+| Explicit GL3 `tools/golden.sh` | Strict FAIL: 868131 pixels differ (94.198%, limit 0.020%). Golden unchanged. `build/s3/golden-gl3.log`. |
+| Updated S3 driver/harness | 33/33 with 22 expected assertions, no infrastructure failures. `build/s3/ctest-s3-final-harness.log`. |
+| Real desktop artifact | PASS; `build/s3/export-real/`, `build/s3/export-artifact-verdict.log`, run `mutants/export-artifact.SHA256SUMS`. |
+
+The full local CI is **not green** because of the golden/rendering limitations.
+No workflow edits, rendering bypasses or golden re-blessing were used.
+
+## Mutation gate
+
+Mull 0.35.0, frontend `/usr/lib/mull-ir-frontend-20`, Clang 20, C++23, `cxx_all`.
+The repository defines no minimum score. Initial measured per-file baseline and
+survivor investigation are pending completion below. Mull keeps its nonzero
+survivor exit; no score threshold is lowered. All five core implementation
+files are included, and uncovered mutants are requested. Full CTest runs
+separately; per-mutant execution excludes only `[soak]`, the broad seed-witness
+search and the expensive solver determinism search. Focused solver cases remain.
+Commands/config: `tests/s3/mull.sh`, `tests/s3/mull.yml`; initial execution log
+`build/s3/mull-initial.log` and run `mutants/mull-initial/`.
+
+GDScript evidence: `mutants/gdscript-summary.json` and each case's `*-base/`,
+`*-mutant/`, `mutation.diff` and strict output. Two causal kills: same-frame
+selection and actual GL3 movement pixels. Other available mutants are honestly
+classified as already failing on base. Missing UI mutation seams remain open.
+
+## Assertion/golden changes and core dumps
+
+No pre-S3 assertion or committed golden image is changed. Checkpoint S3 changes:
+missing C++ designated initializer and const qualification fixed; scene cleanup
+and import prerequisites corrected; pick fixtures independently audited for
+mesh visibility, keeping coordinate assertions; blocked-shove feedback accepts
+recoil as well as text; ring tests actually enable/update hints and enter the
+acted state; fullscreen allows Apply/Save and also asserts the real fullscreen
+boolean; pause checks for queued commands after Resume; intro's arbitrary
+80-character prose minimum removed because the request also permits a title
+frame, while title/control/real transition/turn assertions remain; seam's white
+checks retained and a flat light-stripe check added. Base failures remain.
+
+Core limit remains unlimited. The initial measured Mull invocation used the
+worktree as cwd and emitted mutation assertion core dumps there; they were
+relocated into the required run `cores/`, the partial run was stopped and its
+log retained as `mutants/mull-interrupted-wrong-cwd.log`. The replacement run
+and the reproducible wrapper use `cores/` as cwd. A representative backtrace
+in `cores/mutation-backtrace.txt` shows the planted mutation violating
+`Board::place`'s no-building precondition, ending in SIGABRT. These are mutation
+kills, not crashes of the unmodified base tests. Final dump inventory will be
+retained in `cores/` and summarized below. No core limits were lowered.
 
 Agent: Codex (via Projects Lead), test author

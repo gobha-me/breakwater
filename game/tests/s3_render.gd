@@ -94,6 +94,9 @@ func _seam() -> void:
 	var white := 0
 	var controls := 0
 	var samples := 0
+	var uniform := 0
+	var previous := Color.BLACK
+	var brightness := 0.0
 	# Column indices 3/4 meet at world x=3.5. A normal dark grid gap is fine;
 	# a bright stripe running down this boundary is not. Other boundaries
 	# provide simultaneous controls with the same lighting and terrain bands.
@@ -102,12 +105,24 @@ func _seam() -> void:
 		var y := mini(int(z + 0.5), 7)
 		var elevation: int = mini(_main.mission.get_elevation(3, y), _main.mission.get_elevation(4, y))
 		var height: float = _main.board.tile_top(elevation)
-		white += int(_near_white(image.get_pixelv(_pixel(Vector3(3.5, height, z)))))
+		var center := image.get_pixelv(_pixel(Vector3(3.5, height, z)))
+		white += int(_near_white(center))
+		brightness += minf(center.r, minf(center.g, center.b))
+		var difference := Vector3(center.r - previous.r, center.g - previous.g, center.b - previous.b)
+		uniform += int(i > 0 and difference.length() < 0.02)
+		previous = center
 		for x in [2.5, 4.5]:
 			controls += int(_near_white(image.get_pixelv(_pixel(Vector3(x, height, z)))))
 		samples += 1
 	_check(white < samples * 0.2, "column 3/4 has no long white seam (%d/%d white)" % [white, samples])
 	_check(white <= controls / 2.0 + 6, "centre boundary is no brighter than peer grid boundaries")
+	_check(
+		uniform < samples * 0.7 or brightness / samples < 0.25,
+		(
+			"centre gap has no continuous flat light stripe (%d/%d stable, brightness %.3f)"
+			% [uniform, samples - 1, brightness / samples]
+		)
+	)
 
 
 func _pixel(world: Vector3) -> Vector2i:

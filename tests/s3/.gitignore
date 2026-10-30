@@ -1,0 +1,2 @@
+# Python's local bytecode cache is generated when these test drivers import helpers.
+__pycache__/

@@ -31,7 +31,7 @@ TEST_CASE("S3 raised terrain and the central column boundary do not change legal
             const Coord to = step(from, dir);
             board.set_tile(to, Tile{.elevation = 3});
             const auto engineer = board.add_unit(UnitKind::Engineer, from, 2);
-            auto mission = Mission::from_board(20, board, {.spawns = {}});
+            auto mission = Mission::from_board(20, board, {.intents = {}, .spawns = {}});
             INFO("boundary " << x << '/' << x + 1);
             REQUIRE(has(mission.reachable(engineer), to));
             REQUIRE(mission.apply(MoveCommand{.engineer = engineer, .to = to}));
@@ -57,7 +57,7 @@ TEST_CASE("S3 a blocked shove publishes stationary shove and collision damage in
         } else if (obstacle == PushOutcome::BlockedByUnit) {
             other = board.add_unit(UnitKind::Crawler, blocker, 2);
         }
-        auto mission = Mission::from_board(20, board, {.spawns = {}});
+        auto mission = Mission::from_board(20, board, {.intents = {}, .spawns = {}});
         const ShoveCommand command{.engineer = engineer, .dir = Direction::North};
         const auto original = mission.state_hash();
         auto preview = mission.preview(command);
@@ -92,7 +92,7 @@ TEST_CASE("S3 flooding compares elevation strictly against tide on both sides of
             board.advance_tide();
         }
         for (int elevation = 0; elevation <= 8; ++elevation) {
-            for (int x : {3, 4}) {
+            for (const int x : {3, 4}) {
                 board.set_tile({x, 4}, Tile{.elevation = static_cast<std::uint8_t>(elevation)});
                 CHECK(board.flooded({x, 4}) == (elevation < tide));
             }

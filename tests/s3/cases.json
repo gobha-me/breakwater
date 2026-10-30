@@ -1,21 +1,107 @@
 {
-  "raised_pick": {"script": "s3_gameplay.gd", "issue": 1, "xfail": false},
-  "same_frame_keys": {"script": "s3_gameplay.gd", "issue": 2, "xfail": false},
-  "animation_key": {"script": "s3_gameplay.gd", "issue": 2, "xfail": true},
-  "animation_action": {"script": "s3_gameplay.gd", "issue": 2, "xfail": true},
-  "same_frame_action": {"script": "s3_gameplay.gd", "issue": 2, "xfail": true},
-  "enemy_phase_key": {"script": "s3_gameplay.gd", "issue": 2, "xfail": true},
-  "enemy_phase_action": {"script": "s3_gameplay.gd", "issue": 2, "xfail": true},
-  "raised_move_gl3": {"script": "s3_render.gd", "issue": 3, "xfail": false, "render": true},
-  "water_gl3": {"script": "s3_render.gd", "issue": 4, "xfail": true, "render": true},
-  "blocked_shove": {"script": "s3_gameplay.gd", "issue": 5, "xfail": true},
-  "column_seam_gl3": {"script": "s3_render.gd", "issue": 6, "xfail": true, "render": true},
-  "ring_explanation": {"script": "s3_gameplay.gd", "issue": 7, "xfail": true},
-  "intro_skip": {"script": "s3_ui.gd", "issue": 9, "xfail": true, "render": true},
-  "main_menu": {"script": "s3_ui.gd", "issue": 10, "xfail": true, "render": true},
-  "pause_resume": {"script": "s3_ui.gd", "issue": 10, "xfail": true, "render": true},
-  "quit_menu": {"script": "s3_ui.gd", "issue": 10, "xfail": true, "render": true},
-  "fullscreen_setting": {"script": "s3_ui.gd", "issue": 10, "xfail": true, "render": true},
-  "settings_reload": {"script": "s3_ui.gd", "issue": 10, "xfail": true, "render": true},
-  "corrupt_settings": {"script": "s3_ui.gd", "issue": 10, "xfail": true, "render": true}
+  "raised_pick": {
+    "script": "s3_gameplay.gd",
+    "issue": 1,
+    "xfail": true
+  },
+  "same_frame_keys": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": false
+  },
+  "animation_key": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "animation_action": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "same_frame_action": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "enemy_phase_key": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "enemy_phase_action": {
+    "script": "s3_gameplay.gd",
+    "issue": 2,
+    "xfail": true
+  },
+  "raised_move_gl3": {
+    "script": "s3_render.gd",
+    "issue": 3,
+    "xfail": false,
+    "render": true
+  },
+  "water_gl3": {
+    "script": "s3_render.gd",
+    "issue": 4,
+    "xfail": true,
+    "render": true
+  },
+  "blocked_shove": {
+    "script": "s3_gameplay.gd",
+    "issue": 5,
+    "xfail": true
+  },
+  "column_seam_gl3": {
+    "script": "s3_render.gd",
+    "issue": 6,
+    "xfail": true,
+    "render": true
+  },
+  "ring_explanation": {
+    "script": "s3_gameplay.gd",
+    "issue": 7,
+    "xfail": true
+  },
+  "intro_skip": {
+    "script": "s3_ui.gd",
+    "issue": 9,
+    "xfail": true,
+    "render": true
+  },
+  "main_menu": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "pause_resume": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "quit_menu": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "fullscreen_setting": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "settings_reload": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  },
+  "corrupt_settings": {
+    "script": "s3_ui.gd",
+    "issue": 10,
+    "xfail": true,
+    "render": true
+  }
 }

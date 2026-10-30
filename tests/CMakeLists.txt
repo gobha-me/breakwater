@@ -26,6 +26,9 @@ string(JSON _s3_count LENGTH "${_s3_cases}")
 math(EXPR _s3_last "${_s3_count} - 1")
 find_program(_s3_godot NAMES godot)
 if(BREAKWATER_BUILD_EXTENSION AND _s3_godot)
+add_test(NAME s3.import COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/s3/import_project.py")
+set_tests_properties(s3.import PROPERTIES FIXTURES_SETUP s3_resources LABELS "s3;infrastructure"
+                     RUN_SERIAL TRUE TIMEOUT 180)
 foreach(_index RANGE ${_s3_last})
     string(JSON _case MEMBER "${_s3_cases}" ${_index})
     string(JSON _xfail GET "${_s3_cases}" ${_case} xfail)
@@ -40,15 +43,15 @@ foreach(_index RANGE ${_s3_last})
     add_test(NAME s3.${_case} COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/s3/run.py"
              --case ${_case} ${_expected})
     set_tests_properties(s3.${_case} PROPERTIES LABELS "${_labels}" SKIP_RETURN_CODE 77 TIMEOUT 125
-                         RUN_SERIAL TRUE)
+                         RUN_SERIAL TRUE FIXTURES_REQUIRED s3_resources)
 endforeach()
 endif()
 
 foreach(_case download_failure bad_checksum missing_checksum bad_archive configure_failure build_failure
-              export_failure missing_godot unknown_argument crashed_check script_error_check)
+              export_failure missing_godot unknown_argument missing_artifact empty_artifact crashed_check script_error_check)
     set(_expected)
     set(_labels "s3;export")
-    if(_case MATCHES "^(unknown_argument|crashed_check|script_error_check)$")
+    if(_case MATCHES "^(unknown_argument|missing_artifact|empty_artifact|crashed_check|script_error_check)$")
         list(APPEND _labels "expected-failing-on-base")
         if(BREAKWATER_S3_EXPECT_BASE_FAILURES)
             set(_expected --expect-base-failure)
@@ -58,6 +61,14 @@ foreach(_case download_failure bad_checksum missing_checksum bad_archive configu
              "${CMAKE_CURRENT_SOURCE_DIR}/s3/export_failures.py" --case ${_case} ${_expected})
     set_tests_properties(s3.export_${_case} PROPERTIES LABELS "${_labels}" SKIP_RETURN_CODE 77 TIMEOUT 20)
 endforeach()
+
+option(BREAKWATER_S3_REAL_EXPORT "Run the real desktop export and standalone replay integration" OFF)
+if(BREAKWATER_S3_REAL_EXPORT)
+    add_test(NAME s3.export_artifact COMMAND "${Python3_EXECUTABLE}"
+             "${CMAKE_CURRENT_SOURCE_DIR}/s3/export_artifact.py")
+    set_tests_properties(s3.export_artifact PROPERTIES LABELS "s3;export;integration"
+                         RUN_SERIAL TRUE TIMEOUT 4200)
+endif()
 
 # bw_replay, end to end: a good log replays, a refused command and a malformed
 # log each fail, with the reason on stderr.

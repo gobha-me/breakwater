@@ -33,7 +33,8 @@ func _run() -> void:
 	print(
 		"S3 %s %s checks=%d failures=%d" % ["PASS" if _failures == 0 else "ASSERTION FAILED", _case, _checks, _failures]
 	)
-	_main.queue_free()
+	if is_instance_valid(current_scene):
+		current_scene.queue_free()
 	await _frames(3)
 	quit(0 if _failures == 0 and _checks > 0 else 1)
 
@@ -57,11 +58,28 @@ func _check(condition: bool, message: String) -> bool:
 func _frames(count: int) -> void:
 	for i in count:
 		await process_frame
+		if is_instance_valid(current_scene):
+			_main = current_scene
 
 
 func _settle() -> void:
-	while is_instance_valid(_main) and bool(_main.get("playing")):
+	var game := _gameplay()
+	while is_instance_valid(game) and bool(game.get("playing")):
 		await process_frame
+
+
+func _gameplay(node: Node = null) -> Node:
+	if node == null:
+		node = current_scene
+	if not is_instance_valid(node):
+		return null
+	if node.get("mission") is BreakwaterMission:
+		return node
+	for child in node.get_children():
+		var found := _gameplay(child)
+		if found != null:
+			return found
+	return null
 
 
 func _key_now(code: Key, shift := false) -> void:
@@ -104,7 +122,7 @@ func _text(node: Node) -> String:
 func _button(pattern: String, node: Node = null) -> BaseButton:
 	if node == null:
 		node = _main
-	var regex := RegEx.create_from_string("(?i)" + pattern)
+	var regex := RegEx.create_from_string("(?i)\\b(" + pattern + ")\\b")
 	if node is BaseButton and node.is_visible_in_tree() and regex.search(str(node.get("text"))) != null:
 		return node
 	for child in node.get_children():
