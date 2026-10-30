@@ -1,0 +1,8 @@
+{
+  "intro_skip": {
+    "script": "s3_ui.gd",
+    "issue": 9,
+    "xfail": true,
+    "render": true
+  }
+}
