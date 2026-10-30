@@ -1,0 +1,8 @@
+{
+  "column_seam_gl3": {
+    "script": "s3_render.gd",
+    "issue": 6,
+    "xfail": true,
+    "render": true
+  }
+}
