@@ -50,6 +50,11 @@ verdict; the repository has no configured minimum score. The full CTest suite
 runs separately; Mull excludes `[soak]`, the broad seed witness test, and the
 expensive solver determinism test per mutant. Scores include uncovered mutants.
 The remaining focused tests exercise every core implementation file.
+The wrapper first records the unmutated suite with LLVM instrumentation and
+passes the merged profile through `--coverage-info`; Mull's implicit profile
+selection undercounted inline/header coverage on this host. Summary tables
+show the raw killed/total score and list timeouts separately. The optional
+second argument selects a report subdirectory, e.g. `mull-final`.
 
 For the unchanged local CI gate use `CMAKE_BUILD_PARALLEL_LEVEL=2`,
 `CLANG_FORMAT=clang-format-20`, `RUN_CLANG_TIDY="$PWD/tests/s3/tidy.sh"`, and

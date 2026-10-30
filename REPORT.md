@@ -86,14 +86,60 @@ No workflow edits, rendering bypasses or golden re-blessing were used.
 ## Mutation gate
 
 Mull 0.35.0, frontend `/usr/lib/mull-ir-frontend-20`, Clang 20, C++23, `cxx_all`.
-The repository defines no minimum score. Initial measured per-file baseline and
-survivor investigation are pending completion below. Mull keeps its nonzero
+The repository defines no minimum score. Initial measurement completed: 616 candidates, 477 killed, 17 timed out,
+44 survived and 78 marked uncovered. Raw Mull score: 77 (77.44% killed/total;
+80.19% including timeouts). Final measurement is running after the new tests
+and explicit coverage-profile correction. Mull keeps its nonzero
 survivor exit; no score threshold is lowered. All five core implementation
 files are included, and uncovered mutants are requested. Full CTest runs
 separately; per-mutant execution excludes only `[soak]`, the broad seed-witness
 search and the expensive solver determinism search. Focused solver cases remain.
 Commands/config: `tests/s3/mull.sh`, `tests/s3/mull.yml`; initial execution log
 `build/s3/mull-initial.log` and run `mutants/mull-initial/`.
+
+Initial per-file scores (killed/total, including uncovered candidates):
+
+| File | Initial score | Killed / total |
+| --- | ---: | ---: |
+| core/include/breakwater/board.hpp | 0.00% | 0/20 |
+| core/include/breakwater/reach.hpp | 100.00% | 19/19 |
+| core/include/breakwater/rng.hpp | 0.00% | 0/22 |
+| core/include/breakwater/seeds.hpp | 0.00% | 0/3 |
+| core/src/board.cpp | 92.86% | 52/56 |
+| core/src/campaign.cpp | 93.10% | 54/58 |
+| core/src/fnv.hpp | 0.00% | 0/10 |
+| core/src/log.cpp | 74.07% | 80/108 |
+| core/src/mission.cpp | 94.09% | 239/254 |
+| core/src/solver.cpp | 50.00% | 33/66 |
+
+The header zeroes are a measurement limitation, not evidence that the tests
+never call those functions: independent LLVM coverage reports RNG and FNV at
+100%, board.hpp at 96.30%, and every core .cpp above 95%. Supplying that merged
+profile changes Mull's covered selection from 538 to 589 even before adding
+tests. The reproducible wrapper now collects and passes an explicit profile.
+Both measurements are retained; coverage-configuration gains will not be
+misrepresented as test-only gains.
+
+Survivor investigation produced six new behavior contracts in
+`tests/test_s3_mutations.cpp`: exact end-of-unit ID rejection, preview isolation
+with pending events, immediate loss after a cottage-razing pull, committed
+start/turn replay hashes, a real backtracking solver certificate, and long
+whitespace around replay records. The solver's seed-20 fixture explores rejected
+branches, then must return a certificate every command of which really replays
+to a win. Its budget is the published offered-seed proof budget.
+
+Some survivors are equivalent within the contract: numeric initialization
+before successful `from_chars` is overwritten; replacing an initial distance
+sentinel with 42 still exceeds every 8x8 Manhattan distance; reserve capacity
+does not change results; `>` versus `>=` after an explicit inequality guard
+has the same result. Other heuristic/comparator survivors remain open rather
+than being killed with assertions on private weights. A reported IR call-removal
+at solver.cpp:146 does not remove vector insertion: both emitted variants still
+contain that call. A real source insertion-removal probe fails an existing
+solver assertion (exit 42). Its patch/output and the IR disassembly audit are
+retained under `mutants/cpp-call-removal-probe/` and `mutants/solver-call-*`.
+Source restoration and a normal dev rebuild passed afterwards. No survivor is
+silently excluded from the score.
 
 GDScript evidence: `mutants/gdscript-summary.json` and each case's `*-base/`,
 `*-mutant/`, `mutation.diff` and strict output. Two causal kills: same-frame
