@@ -169,4 +169,31 @@ in `cores/mutation-backtrace.txt` shows the planted mutation violating
 kills, not crashes of the unmodified base tests. Final dump inventory will be
 retained in `cores/` and summarized below. No core limits were lowered.
 
+## Local per-item branches
+
+Every commit below was written directly with parent 412d9cb using a temporary
+Git index, then a create-only local ref write. No other branch or worktree was
+read, checked out or diffed. The exact shared test content was validated in the
+aggregate worktree. Separate branch-snapshot CI was not run under the prohibition
+on using other branches. No PR/issue numbers exist. All rows share the aggregate
+core mutation baseline and retain the golden/absent-UI limitations above.
+
+| Item | Local branch | Head SHA | Local CI / PR |
+| --- | --- | --- | --- |
+| 1 | `tests/s3-01-raised-picking` | `66d9a659161e942a8a65390a13e5bd3fc4f45e0e` | Aggregate content validated; golden blocked / none |
+| 2 | `tests/s3-02-queued-input` | `6c5c49d56500dd503d90dbe9f44de7908bc7206a` | Aggregate content validated; golden blocked / none |
+| 3 | `tests/s3-03-raised-marks` | `00eb4400c90fa0002311670294a6865ec3c854cd` | Aggregate content validated; golden blocked / none |
+| 4 | `tests/s3-04-gl3-water` | `11058f9c0987027f9d9d8e12dd89fbb425d619a9` | Aggregate content validated; golden blocked / none |
+| 5 | `tests/s3-05-blocked-shove` | `011ea1bb36e76107eb5ff71c6ce046e6daf6192d` | Aggregate content validated; golden blocked / none |
+| 6 | `tests/s3-06-column-seam` | `df400eb8dd3c042d02e8a51ed9ed7c3e262328ef` | Aggregate content validated; golden blocked / none |
+| 7 | `tests/s3-07-ring-help` | `3fe4053abdf4be2664da29b8f63c6d69c5dd68a5` | Aggregate content validated; golden blocked / none |
+| 8 | `tests/s3-08-export` | `17a1a645909bd3c2e44e99b69fdd0b9a3c02219f` | Aggregate content validated; golden blocked / none |
+| 9 | `tests/s3-09-intro` | `72968c063ac4d4afcdd28f260d980f86423b6fb9` | Aggregate content validated; golden blocked / none |
+| 10 | `tests/s3-10-menus-settings` | `be2eb76b17a33c6d2245b6f9b21a5eefa16a515f` | Aggregate content validated; golden blocked / none |
+
+Draft issue and PR bodies are in run `pending-forge/<branch>.md`; the combined
+draft is `pending-forge/tests-fix-pass.md`. Each body starts and ends with the
+required agent attribution. Creation receipts: `pending-forge/item-heads.json`
+and `pending-forge/item-branch-writes.log`. No forge writes occurred.
+
 Agent: Codex (via Projects Lead), test author
