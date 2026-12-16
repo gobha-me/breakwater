@@ -39,6 +39,14 @@ func _ready() -> void:
 	_status = _label(column, 22)
 	_town = _label(column, 18)
 	_engineers = _label(column, 18)
+	# Hover the existing status rows for the ring legend; no focus is taken
+	# from keyboard play. Dimmed action state and missing HP are distinct.
+	_engineers.mouse_filter = Control.MOUSE_FILTER_PASS
+	_engineers.tooltip_text = (
+		"Rings: each lit arc is 1 HP; a dark arc is lost HP."
+		+ "\nA dim engineer ring means done for this turn; it brightens next turn."
+		+ "\nEngineer ring colours match their team; red rings are crawlers, gold rings are cottages."
+	)
 	_message = _label(column, 16)
 	_message.modulate = Color(1, 0.8, 0.5)
 
