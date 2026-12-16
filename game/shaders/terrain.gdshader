@@ -26,6 +26,11 @@ void fragment() {
 	vec3 side_z = texture(side_texture, world_pos.xy * side_scale).rgb;
 	vec3 side = n.x > n.z ? side_x : side_z;
 	vec3 albedo = n.y > 0.5 ? top : side * 0.85;
-	ALBEDO = albedo * tint.rgb * mix(1.0, 0.7, wet);
+	// Full-width terrain closes the camera-facing crack between columns 3/4.
+	// Keep the original 0.05-wide cell grid as a dark border on the top face.
+	vec2 edge = abs(fract(world_pos.xz + vec2(0.5)) - vec2(0.5));
+	float grid = step(0.475, max(edge.x, edge.y));
+	float border = n.y > 0.5 ? mix(1.0, 0.3, grid) : 1.0;
+	ALBEDO = albedo * tint.rgb * mix(1.0, 0.7, wet) * border;
 	ROUGHNESS = mix(0.9, 0.35, wet);
 }
