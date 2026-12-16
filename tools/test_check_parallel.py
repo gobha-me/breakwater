@@ -32,9 +32,8 @@ class CheckParallelTests(unittest.TestCase):
         self.check.chmod(0o755)
         # Isolate shell orchestration from its dependencies, including this
         # self-check when invoked by check.sh. The runner itself stays intact.
-        (tools / "test_check_parallel.py").write_text(
-            "# external self-check dependency\n"
-        )
+        for name in ("test_check_parallel.py", "test_lavapipe.py"):
+            (tools / name).write_text("# external Python gate dependency\n")
         dependencies = set(
             re.findall(r"\btools/([a-z_]+\.sh)\b", source.read_text())
         ) - {"check.sh"}
