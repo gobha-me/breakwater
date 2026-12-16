@@ -141,7 +141,9 @@ func flash_building(c: Vector2i, hp: int) -> Tween:
 func _build_tile(c: Vector2i) -> void:
 	var elevation := _mission.get_elevation(c.x, c.y)
 	var height := tile_top(elevation)
-	var tile := _box(Vector3(TILE * 0.95, height, TILE * 0.95))
+	# Meet adjacent columns at their actual cell boundary. The shader draws
+	# the narrow grid on the top instead of exposing sea through a void.
+	var tile := _box(Vector3(TILE, height, TILE))
 	tile.position = Vector3(c.x * TILE, height * 0.5, c.y * TILE)
 	tile.material_override = _terrain_material(elevation)
 	_tile_mats.append(tile.material_override)
