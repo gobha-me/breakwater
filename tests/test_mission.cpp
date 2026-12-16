@@ -235,11 +235,8 @@ TEST_CASE("a harpoon pull draws the unit two tiles away one tile closer", "[miss
         REQUIRE(mission.apply(PullCommand{.engineer = e, .dir = Direction::North}));
         CHECK(mission.board().unit(c).pos == Coord{3, 3});
         CHECK(mission.board().unit(c).hp == 2);
-        CHECK(mission.take_events() == std::vector<Event>{{.kind = EventKind::UnitShoved,
-                                                           .unit = c,
-                                                           .from = {3, 2},
-                                                           .to = {3, 3},
-                                                           .value = static_cast<int>(Direction::South)}});
+        CHECK(mission.take_events() ==
+              std::vector<Event>{{.kind = EventKind::UnitShoved, .unit = c, .from = {3, 2}, .to = {3, 3}}});
         CHECK(mission.action_state(e) == ActionState::Done);
     }
 
